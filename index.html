@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RA2 Map Maker (Chrono Divide Ready)</title>
+<style>
+  :root {
+    --bg: #12151c;
+    --panel: #1b202b;
+    --border: #2e3648;
+    --accent: #e53935;
+    --text: #e2e8f0;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+  header {
+    background: var(--panel); border-bottom: 1px solid var(--border);
+    padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  header h1 { font-size: 1.1rem; letter-spacing: 0.5px; color: #fff; }
+  header h1 span { color: var(--accent); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  input, select, button {
+    background: #252c3b; color: #fff; border: 1px solid var(--border);
+    padding: 6px 10px; border-radius: 6px; font-size: 0.85rem;
+  }
+  button { cursor: pointer; font-weight: 600; transition: 0.15s; }
+  button:hover { background: #323b4f; }
+  button.primary { background: var(--accent); border-color: var(--accent); }
+  button.primary:hover { background: #c62828; }
+  .workspace { display: flex; flex: 1; overflow: hidden; }
+  .sidebar {
+    width: 240px; background: var(--panel); border-right: 1px solid var(--border);
+    padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+  }
+  .section-title { font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 6px; }
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tool-btn {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 10px 6px; border-radius: 8px; border: 2px solid transparent; background: #252c3b;
+    font-size: 0.78rem; gap: 4px; text-align: center;
+  }
+  .tool-btn.active { border-color: #38bdf8; background: #1e3a5f; }
+  .swatch { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); }
+  .canvas-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    background: #0b0d12; overflow: auto; padding: 20px; position: relative;
+  }
+  canvas { border: 2px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.6); cursor: crosshair; }
+  .hint { font-size: 0.75rem; color: #94a3b8; line-height: 1.4; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>RED ALERT 2 <span>MAP MAKER</span></h1>
+  <div class="controls">
+    <input type="text" id="mapName" value="My Custom Arena" placeholder="Map Name" title="Map Name">
+    <select id="mapSize" title="Map Size">
+      <option value="50">Small (50x50)</option>
+      <option value="70" selected>Medium (70x70)</option>
+      <option value="90">Large (90x90)</option>
+    </select>
+    <select id="brushSize" title="Brush Size">
+      <option value="1">Brush: 1x1</option>
+      <option value="3" selected>Brush: 3x3</option>
+      <option value="5">Brush: 5x5</option>
+    </select>
+    <label style="font-size:0.82rem; display:flex; align-items:center; gap:4px;">
+      <input type="checkbox" id="mirrorMode" checked> Mirror (Fair 1v1)
+    </label>
+    <button id="clearBtn">Reset Map</button>
+    <button class="primary" id="exportBtn">Download .MAP</button>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="sidebar">
+    <div>
+      <div class="section-title">Terrain & Resources</div>
+      <div class="tool-grid" id="terrainTools">
+        <button class="tool-btn active" data-tool="grass"><div class="swatch" style="background:#3a6b35;"></div>Grass</button>
+        <button class="tool-btn" data-tool="water"><div class="swatch" style="background:#1d4ed8;"></div>Water</button>
+        <button class="tool-btn" data-tool="pavement"><div class="swatch" style="background:#64748b;"></div>Concrete</button>
+        <button class="tool-btn" data-tool="ore"><div class="swatch" style="background:#eab308;"></div>Gold Ore</button>
+        <button class="tool-btn" data-tool="gems"><div class="swatch" style="background:#ec4899;"></div>Gems</button>
+        <button class="tool-btn" data-tool="erase"><div class="swatch" style="background:#1e293b;"></div>Clear Object</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-title">Objects & Spawns</div>
+      <div class="tool-grid" id="objectTools">
+        <button class="tool-btn" data-tool="p1"><div class="swatch" style="background:#ef4444;color:#fff;font-weight:bold;line-height:20px;">P1</div>Player 1</button>
+        <button class="tool-btn" data-tool="p2"><div class="swatch" style="background:#3b82f6;color:#fff;font-weight:bold;line-height:20px;">P2</div>Player 2</button>
+        <button class="tool-btn" data-tool="p3"><div class="swatch" style="background:#22c55e;color:#fff;font-weight:bold;line-height:20px;">P3</div>Player 3</button>
+        <button class="tool-btn" data-tool="p4"><div class="swatch" style="background:#f59e0b;color:#fff;font-weight:bold;line-height:20px;">P4</div>Player 4</button>
+        <button class="tool-btn" data-tool="oil"><div class="swatch" style="background:#111827;border-color:#f97316;color:#f97316;font-weight:bold;line-height:20px;">$</div>Oil Derrick</button>
+        <button class="tool-btn" data-tool="tree"><div class="swatch" style="background:#14532d;"></div>Tree</button>
+      </div>
+    </div>
+
+    <div class="hint">
+      <strong>How to play your map:</strong><br>
+      1. Paint terrain, Ore, and spawn points.<br>
+      2. Click <b>Download .MAP</b>.<br>
+      3. Open <b>chronodivide.com</b> &rarr; Skirmish / Custom Game &rarr; Upload your <code>.map</code> file!
+    </div>
+  </aside>
+
+  <main class="canvas-wrap">
+    <canvas id="mapCanvas"></canvas>
+  </main>
+</div>
+
+<script>
+const canvas = document.getElementById('mapCanvas');
+const ctx = canvas.getContext('2d');
+
+let size = 70;
+let cellPx = 8;
+let currentTool = 'grass';
+let isDrawing = false;
+
+// Map state
+let terrain = []; // 0 = grass, 1 = water, 2 = pavement
+let overlay = []; // 0 = none, 1 = ore, 2 = gems
+let objects = []; // {x, y, type: 'oil'|'tree'}
+let spawns = { 0: {x: 12, y: 12}, 1: {x: 57, y: 57} }; // Waypoints 0..7
+
+const COLORS = {
+  grass: '#3a6b35',
+  water: '#1d4ed8',
+  pavement: '#64748b',
+  ore: '#eab308',
+  gems: '#ec4899',
+  tree: '#14532d'
+};
+
+function initMap(newSize) {
+  size = newSize;
+  cellPx = Math.max(6, Math.floor(580 / size));
+  canvas.width = size * cellPx;
+  canvas.height = size * cellPx;
+
+  terrain = Array.from({ length: size }, () => Array(size).fill(0));
+  overlay = Array.from({ length: size }, () => Array(size).fill(0));
+  objects = [];
+  spawns = {
+    0: { x: Math.floor(size * 0.18), y: Math.floor(size * 0.18) },
+    1: { x: Math.floor(size * 0.82), y: Math.floor(size * 0.82) }
+  };
+  // Starter ore patches
+  paintCircle(spawns[0].x + 5, spawns[0].y + 2, 3, 'ore', false);
+  paintCircle(spawns[1].x - 5, spawns[1].y - 2, 3, 'ore', false);
+  render();
+}
+
+function paintCircle(cx, cy, radius, tool, allowMirror = true) {
+  const r = Math.floor(radius / 2);
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      applySingle(cx + dx, cy + dy, tool);
+      if (allowMirror && document.getElementById('mirrorMode').checked) {
+        applySingle(size - 1 - (cx + dx), size - 1 - (cy + dy), tool);
+      }
+    }
+  }
+}
+
+function applySingle(x, y, tool) {
+  if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) return;
+  if (tool === 'grass') { terrain[y][x] = 0; }
+  else if (tool === 'water') { terrain[y][x] = 1; overlay[y][x] = 0; }
+  else if (tool === 'pavement') { terrain[y][x] = 2; }
+  else if (tool === 'ore') { if (terrain[y][x] !== 1) overlay[y][x] = 1; }
+  else if (tool === 'gems') { if (terrain[y][x] !== 1) overlay[y][x] = 2; }
+  else if (tool === 'erase') {
+    overlay[y][x] = 0;
+    objects = objects.filter(o => o.x !== x || o.y !== y);
+  }
+}
+
+function handlePointer(e, isClick = false) {
+  const rect = canvas.getBoundingClientRect();
+  const x = Math.floor((e.clientX - rect.left) / cellPx);
+  const y = Math.floor((e.clientY - rect.top) / cellPx);
+  if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) return;
+
+  const mirror = document.getElementById('mirrorMode').checked;
+
+  if (currentTool.startsWith('p')) {
+    const idx = parseInt(currentTool[1], 10) - 1;
+    spawns[idx] = { x, y };
+    if (mirror && idx === 0) spawns[1] = { x: size - 1 - x, y: size - 1 - y };
+    render();
+    return;
+  }
+
+  if ((currentTool === 'oil' || currentTool === 'tree') && isClick) {
+    if (terrain[y][x] !== 1) {
+      objects = objects.filter(o => o.x !== x || o.y !== y);
+      objects.push({ x, y, type: currentTool });
+      if (mirror) {
+        const mx = size - 1 - x, my = size - 1 - y;
+        objects = objects.filter(o => o.x !== mx || o.y !== my);
+        objects.push({ x: mx, y: my, type: currentTool });
+      }
+    }
+    render();
+    return;
+  }
+
+  if (!['oil', 'tree'].includes(currentTool)) {
+    const bSize = parseInt(document.getElementById('brushSize').value, 10);
+    paintCircle(x, y, bSize, currentTool, true);
+    render();
+  }
+}
+
+function render() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // Border highlight
+      if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) {
+        ctx.fillStyle = '#1e293b';
+      } else if (terrain[y][x] === 1) {
+        ctx.fillStyle = COLORS.water;
+      } else if (terrain[y][x] === 2) {
+        ctx.fillStyle = COLORS.pavement;
+      } else {
+        ctx.fillStyle = COLORS.grass;
+      }
+      ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
+
+      if (overlay[y][x] === 1) {
+        ctx.fillStyle = COLORS.ore;
+        ctx.fillRect(x * cellPx + 1, y * cellPx + 1, cellPx - 2, cellPx - 2);
+      } else if (overlay[y][x] === 2) {
+        ctx.fillStyle = COLORS.gems;
+        ctx.fillRect(x * cellPx + 1, y * cellPx + 1, cellPx - 2, cellPx - 2);
+      }
+    }
+  }
+
+  // Draw objects
+  for (const obj of objects) {
+    if (obj.type === 'tree') {
+      ctx.fillStyle = COLORS.tree;
+      ctx.beginPath();
+      ctx.arc((obj.x + 0.5) * cellPx, (obj.y + 0.5) * cellPx, cellPx * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (obj.type === 'oil') {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect((obj.x - 0.5) * cellPx, (obj.y - 0.5) * cellPx, cellPx * 2, cellPx * 2);
+      ctx.strokeStyle = '#f97316';
+      ctx.strokeRect((obj.x - 0.5) * cellPx, (obj.y - 0.5) * cellPx, cellPx * 2, cellPx * 2);
+    }
+  }
+
+  // Draw spawns
+  const pColors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
+  Object.entries(spawns).forEach(([idx, pos]) => {
+    ctx.fillStyle = pColors[idx] || '#fff';
+    ctx.beginPath();
+    ctx.arc((pos.x + 0.5) * cellPx, (pos.y + 0.5) * cellPx, cellPx * 1.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = `bold ${Math.max(9, cellPx)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`P${Number(idx) + 1}`, (pos.x + 0.5) * cellPx, (pos.y + 0.5) * cellPx);
+  });
+}
+
+// UI Events
+document.querySelectorAll('.tool-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentTool = btn.dataset.tool;
+  });
+});
+
+canvas.addEventListener('mousedown', e => { isDrawing = true; handlePointer(e, true); });
+canvas.addEventListener('mousemove', e => { if (isDrawing) handlePointer(e, false); });
+window.addEventListener('mouseup', () => { isDrawing = false; });
+document.getElementById('mapSize').addEventListener('change', e => initMap(parseInt(e.target.value, 10)));
+document.getElementById('clearBtn').addEventListener('click', () => initMap(size));
+
+// --- RA2 Binary Pack Encoders (LCW / Format80 + Base64) ---
+function encodeLCW(src) {
+  // Uncompressed-block LCW encoding (valid Format80 stream readable by RA2 & Chrono Divide)
+  const out = [];
+  let pos = 0;
+  while (pos < src.length) {
+    const chunk = Math.min(63, src.length - pos);
+    out.push(0x80 | chunk); // 10xxxxxx = literal copy of up to 63 bytes
+    for (let i = 0; i < chunk; i++) out.push(src[pos++]);
+  }
+  out.push(0x80); // End of LCW stream marker
+  return new Uint8Array(out);
+}
+
+function packSection(rawBytes) {
+  // RA2 IsoMapPack5 & OverlayPack chunk format: [uint16 compLen][uint16 uncompLen][LCW data]
+  const chunks = [];
+  const BLOCK = 8192;
+  for (let offset = 0; offset < rawBytes.length; offset += BLOCK) {
+    const slice = rawBytes.subarray(offset, offset + BLOCK);
+    const comp = encodeLCW(slice);
+    const header = new Uint8Array(4);
+    const view = new DataView(header.buffer);
+    view.setUint16(0, comp.length, true);
+    view.setUint16(2, slice.length, true);
+    chunks.push(header, comp);
+  }
+  const total = chunks.reduce((acc, c) => acc + c.length, 0);
+  const merged = new Uint8Array(total);
+  let ptr = 0;
+  for (const c of chunks) { merged.set(c, ptr); ptr += c.length; }
+
+  let binary = '';
+  for (let i = 0; i < merged.length; i++) binary += String.fromCharCode(merged[i]);
+  const b64 = btoa(binary);
+  const lines = [];
+  for (let i = 0; i < b64.length; i += 70) {
+    lines.push(`${lines.length + 1}=${b64.slice(i, i + 70)}`);
+  }
+  return lines.join('\n');
+}
+
+// Convert visual grid (x,y) to RA2 isometric cell coordinates
+function toIsoCoord(gx, gy) {
+  const rx = gx - gy + size;
+  const ry = gx + gy + 2;
+  return { rx, ry };
+}
+
+function exportRA2Map() {
+  const mapTitle = document.getElementById('mapName').value.trim() || 'Custom Arena';
+  const fullDim = size * 2 + 4;
+  const spawnKeys = Object.keys(spawns).sort();
+
+  // 1. Build IsoMapPack5 records (11 bytes per cell: rx[2], ry[2], tileNum[4], subTile[1], level[1], ice[1])
+  const tileRecords = [];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const { rx, ry } = toIsoCoord(x, y);
+      const buf = new ArrayBuffer(11);
+      const dv = new DataView(buf);
+      dv.setUint16(0, rx, true);
+      dv.setUint16(2, ry, true);
+      // Tile IDs in Temperate theater: 0 = Clear Grass, 1 = Water, 22 = Pavement
+      let tileId = 0;
+      if (terrain[y][x] === 1) tileId = 1;
+      else if (terrain[y][x] === 2) tileId = 22;
+      dv.setInt32(4, tileId, true);
+      dv.setUint8(8, 0); // SubTile
+      dv.setUint8(9, 0); // Height level
+      dv.setUint8(10, 0);
+      tileRecords.push(new Uint8Array(buf));
+    }
+  }
+  const isoRaw = new Uint8Array(tileRecords.length * 11);
+  tileRecords.forEach((rec, i) => isoRaw.set(rec, i * 11));
+
+  // 2. Build OverlayPack & OverlayDataPack (262,144 bytes = 512x512 flat grid)
+  const ovlType = new Uint8Array(262144).fill(0xFF);
+  const ovlData = new Uint8Array(262144).fill(0x00);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (overlay[y][x] > 0) {
+        const { rx, ry } = toIsoCoord(x, y);
+        const idx = ry * 512 + rx;
+        if (idx >= 0 && idx < 262144) {
+          // 0x66 = Riparius Ore, 0x1B = Gems
+          ovlType[idx] = overlay[y][x] === 1 ? 0x66 : 0x1B;
+          ovlData[idx] = 0x0B; // High density
+        }
+      }
+    }
+  }
+
+  // 3. Waypoints
+  const wpLines = spawnKeys.map(k => {
+    const { rx, ry } = toIsoCoord(spawns[k].x, spawns[k].y);
+    return `${k}=${ry * 1000 + rx}`;
+  });
+
+  // 4. Structures (Oil Derricks) & Terrain Objects (Trees)
+  const structLines = [];
+  const terrainLines = [];
+  objects.forEach((obj, idx) => {
+    const { rx, ry } = toIsoCoord(obj.x, obj.y);
+    if (obj.type === 'oil') {
+      structLines.push(`${structLines.length}=Neutral,CAOILD,256,${rx},${ry},0,None,0,0,1,1,0,0,0`);
+    } else if (obj.type === 'tree') {
+      terrainLines.push(`${ry * 1000 + rx}=TREE01`);
+    }
+  });
+
+  const iniContent = `[Basic]
+Name=${mapTitle}
+Player=Multi${spawnKeys.length}
+Percent=100
+GameMode=standard
+HomeCell=98
+InitTime=10000
+Official=no
+EndOfGame=no
+FreeRadar=no
+MaxPlayer=${spawnKeys.length}
+MinPlayer=2
+SkipScore=yes
+TrainCrate=no
+TruckCrate=no
+OneTimeOnly=no
+CarryOverCap=0
+NewINIFormat=4
+NextScenario=
+AltNextScenario=
+MultiplayerOnly=1
+IceGrowthEnable=yes
+VeinGrowthEnable=yes
+TiberiumGrowthEnable=yes
+IgnoreGlobalAITriggers=no
+TiberiumDeathToVisceroid=no
+
+[Map]
+Theater=TEMPERATE
+Size=0,0,${fullDim},${fullDim}
+LocalSize=2,4,${fullDim - 4},${fullDim - 6}
+
+[Waypoints]
+${wpLines.join('\n')}
+
+[Structures]
+${structLines.join('\n')}
+
+[Terrain]
+${terrainLines.join('\n')}
+
+[IsoMapPack5]
+${packSection(isoRaw)}
+
+[OverlayPack]
+${packSection(ovlType)}
+
+[OverlayDataPack]
+${packSection(ovlData)}
+`;
+
+  const blob = new Blob([iniContent], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${mapTitle.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.map`;
+  a.click();
+}
+
+document.getElementById('exportBtn').addEventListener('click', exportRA2Map);
+initMap(70);
+</script>
+</body>
+</html>
