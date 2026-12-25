@@ -1355,7 +1355,8 @@ document.getElementById('showGrid').addEventListener('change', e => {
   render();
 });
 
-// --- RA2 Binary Pack Encoders (LCW / Format80 + Base64) ---
+// --- RA2 Binary Pack Encoders ---
+// [OverlayPack] & [OverlayDataPack] use Format80 / LCW compression
 function encodeLCW(src) {
   // Format80 / LCW encoder with 0xFE run-length fill compression and literal copies
   const out = [];
@@ -1409,13 +1410,49 @@ function encodeLCW(src) {
   return new Uint8Array(out);
 }
 
-function packSection(rawBytes) {
-  // RA2 IsoMapPack5 & OverlayPack chunk format: [uint16 compLen][uint16 uncompLen][LCW data]
+// [IsoMapPack5] in RA2 & Chrono Divide uses LZO1X (MiniLZO) compression — NOT LCW!
+// Encoding each block as a spec-compliant LZO1X literal run + EOF marker (0x11 0x00 0x00)
+// is 100% safe against decoder loops/crashes in Chrono Divide, FinalAlert2, and RA2.
+function encodeLZO1X(src) {
+  const len = src.length;
+  const out = [];
+
+  if (len === 0) {
+    out.push(0x11, 0x00, 0x00);
+    return new Uint8Array(out);
+  }
+
+  if (len <= 238) {
+    // First literal run fast path: t = len + 17 (> 17)
+    out.push(len + 17);
+  } else {
+    // Extended literal run: t = 0, then (len - 3) encoded with 255-byte continuation
+    out.push(0x00);
+    let t = len - 3 - 15;
+    while (t > 255) {
+      out.push(0x00);
+      t -= 255;
+    }
+    out.push(t);
+  }
+
+  for (let i = 0; i < len; i++) {
+    out.push(src[i]);
+  }
+
+  // Standard LZO1X EOF marker
+  out.push(0x11, 0x00, 0x00);
+  return new Uint8Array(out);
+}
+
+function packSection(rawBytes, encoder = encodeLCW) {
+  // RA2 IsoMapPack5 (LZO1X) & OverlayPack/OverlayDataPack (LCW) chunk format:
+  // [uint16 compLen][uint16 uncompLen][compressed data]
   const chunks = [];
   const BLOCK = 8192;
   for (let offset = 0; offset < rawBytes.length; offset += BLOCK) {
     const slice = rawBytes.subarray(offset, offset + BLOCK);
-    const comp = encodeLCW(slice);
+    const comp = encoder(slice);
     const header = new Uint8Array(4);
     const view = new DataView(header.buffer);
     view.setUint16(0, comp.length, true);
@@ -1439,16 +1476,17 @@ function packSection(rawBytes) {
   return lines.join('\n');
 }
 
-// Convert visual grid (x,y) to RA2 isometric cell coordinates
+// Convert visual grid (x,y) to RA2 isometric cell coordinates inside Size=0,0,size,size
 function toIsoCoord(gx, gy) {
   const rx = gx - gy + size;
-  const ry = gx + gy + 2;
+  const ry = gx + gy + 1;
   return { rx, ry };
 }
 
 function exportRA2Map() {
   const mapTitle = document.getElementById('mapName').value.trim() || 'Custom Arena';
-  const fullDim = size * 2 + 4;
+  const mapW = size;
+  const mapH = size;
 
   // Collect valid placed spawns sorted by slot index and re-index sequentially (0, 1, 2, ...)
   const validSpawns = Object.entries(spawns)
@@ -1458,28 +1496,39 @@ function exportRA2Map() {
   const playerCount = validSpawns.length;
   const minPlayers = Math.min(2, playerCount);
 
-  // 1. Build IsoMapPack5 records (11 bytes per cell: rx[2], ry[2], tileNum[4], subTile[1], level[1], ice[1])
-  const tileRecords = [];
+  // Build terrain lookup keyed by RA2 isometric coordinate
+  const tileMap = new Map();
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const { rx, ry } = toIsoCoord(x, y);
-      const buf = new ArrayBuffer(11);
-      const dv = new DataView(buf);
-      dv.setUint16(0, rx, true);
-      dv.setUint16(2, ry, true);
-      // Tile IDs in Temperate theater: 0 = Clear Grass, 1 = Water, 22 = Pavement
-      let tileId = 0;
-      if (terrain[y][x] === 1) tileId = 1;
-      else if (terrain[y][x] === 2) tileId = 22;
-      dv.setInt32(4, tileId, true);
-      dv.setUint8(8, 0); // SubTile
-      dv.setUint8(9, 0); // Height level
-      dv.setUint8(10, 0);
-      tileRecords.push(new Uint8Array(buf));
+      let tileId = 0; // Temperate clear grass
+      if (terrain[y][x] === 1) tileId = 1; // Water
+      else if (terrain[y][x] === 2) tileId = 22; // Pavement
+      tileMap.set(ry * 512 + rx, tileId);
     }
   }
-  const isoRaw = new Uint8Array(tileRecords.length * 11);
-  tileRecords.forEach((rec, i) => isoRaw.set(rec, i * 11));
+
+  // 1. Build COMPLETE IsoMapPack5 diamond ((2*W - 1) * H records, 11 bytes each)
+  // Exact FinalAlert2 / RA2 order: rx[2], ry[2], tileNum[4], subTile[1], level[1], ice[1]
+  const totalTiles = (2 * mapW - 1) * mapH;
+  const isoRaw = new Uint8Array(totalTiles * 11);
+  const dv = new DataView(isoRaw.buffer);
+  let writeIdx = 0;
+  for (let ry = 1; ry < mapW + mapH; ry++) {
+    const startX = (ry <= mapW) ? (mapW + 1 - ry) : (ry - mapW + 1);
+    const endX = (ry <= mapH) ? (mapW - 1 + ry) : (mapW + 2 * mapH - ry);
+    for (let rx = startX; rx <= endX; rx++) {
+      const tileId = tileMap.has(ry * 512 + rx) ? tileMap.get(ry * 512 + rx) : 0;
+      const off = writeIdx * 11;
+      dv.setUint16(off, rx, true);
+      dv.setUint16(off + 2, ry, true);
+      dv.setInt32(off + 4, tileId, true);
+      dv.setUint8(off + 8, 0); // SubTile
+      dv.setUint8(off + 9, 0); // Height level
+      dv.setUint8(off + 10, 0); // IceGrowth
+      writeIdx++;
+    }
+  }
 
   // 2. Build OverlayPack & OverlayDataPack (262,144 bytes = 512x512 flat grid)
   const ovlType = new Uint8Array(262144).fill(0xFF);
@@ -1504,35 +1553,38 @@ function exportRA2Map() {
     return `${idx}=${ry * 1000 + rx}`;
   });
 
-  // 4. Structures (Oil Derricks) & Terrain Objects (Trees)
+  // 4. Structures (17-field RA2 format) & Terrain Objects (Trees)
   const structLines = [];
   const terrainLines = [];
   objects.forEach((obj) => {
     const { rx, ry } = toIsoCoord(obj.x, obj.y);
     if (obj.type === 'oil') {
-      structLines.push(`${structLines.length}=Neutral,CAOILD,256,${rx},${ry},0,None,0,0,1,1,0,0,0`);
+      structLines.push(`${structLines.length}=Neutral,CAOILD,256,${rx},${ry},64,None,1,0,1,0,0,None,None,None,0,0`);
     } else if (obj.type === 'tree') {
       terrainLines.push(`${ry * 1000 + rx}=TREE01`);
     }
   });
 
-  const isoPacked = packSection(isoRaw);
-  const ovlTypePacked = packSection(ovlType);
-  const ovlDataPacked = packSection(ovlData);
+  // IsoMapPack5 MUST use LZO1X; OverlayPack & OverlayDataPack MUST use LCW/Format80
+  const isoPacked = packSection(isoRaw, encodeLZO1X);
+  const ovlTypePacked = packSection(ovlType, encodeLCW);
+  const ovlDataPacked = packSection(ovlData, encodeLCW);
 
   const iniContent = `[Basic]
 Name=${mapTitle}
+Author=RA2 Map Maker
 Player=Multi1
-Percent=100
+Percent=0
 GameMode=standard
 HomeCell=98
+AltHomeCell=99
 InitTime=10000
 Official=no
 EndOfGame=no
 FreeRadar=no
 MaxPlayer=${playerCount}
 MinPlayer=${minPlayers}
-SkipScore=yes
+SkipScore=no
 TrainCrate=no
 TruckCrate=no
 OneTimeOnly=no
@@ -1549,8 +1601,57 @@ TiberiumDeathToVisceroid=no
 
 [Map]
 Theater=TEMPERATE
-Size=0,0,${fullDim},${fullDim}
-LocalSize=2,4,${fullDim - 4},${fullDim - 6}
+Size=0,0,${mapW},${mapH}
+LocalSize=2,4,${mapW - 4},${mapH - 6}
+
+[Lighting]
+Red=1.000000
+Blue=1.000000
+Green=1.000000
+Level=0.032000
+Ground=0.000000
+IonRed=1.000000
+Ambient=1.000000
+IonBlue=1.000000
+IonGreen=1.000000
+IonLevel=0.032000
+IonGround=0.000000
+IonAmbient=1.000000
+DominatorRed=0.850000
+DominatorBlue=0.300000
+DominatorGreen=0.200000
+DominatorLevel=0.000000
+DominatorGround=0.000000
+DominatorAmbient=1.500000
+DominatorAmbientChangeRate=0.009000
+
+[Houses]
+0=Neutral
+1=Special
+
+[Neutral]
+IQ=0
+Edge=North
+Color=LightGrey
+Allies=Neutral
+Country=Neutral
+Credits=0
+NodeCount=0
+TechLevel=1
+PercentBuilt=100
+PlayerControl=no
+
+[Special]
+IQ=0
+Edge=North
+Color=LightGrey
+Allies=Special
+Country=Special
+Credits=0
+NodeCount=0
+TechLevel=1
+PercentBuilt=100
+PlayerControl=no
 
 [Waypoints]
 ${wpLines.join('\n')}
