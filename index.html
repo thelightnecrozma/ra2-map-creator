@@ -1477,9 +1477,12 @@ function packSection(rawBytes, encoder = encodeLCW) {
 }
 
 // Convert visual grid (x,y) to RA2 isometric cell coordinates inside Size=0,0,size,size
+// RA2 screen projection is screenX ~ (rx - ry), screenY ~ (rx + ry), so:
+//   gx (left->right) maps to increasing (rx - ry)
+//   gy (top->bottom) maps to increasing (rx + ry)
 function toIsoCoord(gx, gy) {
-  const rx = gx - gy + size;
-  const ry = gx + gy + 1;
+  const rx = gx + gy + 1;
+  const ry = gy - gx + size;
   return { rx, ry };
 }
 
