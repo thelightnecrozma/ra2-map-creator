@@ -4,57 +4,186 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RA2 Map Maker (Chrono Divide Ready)</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23b91c1c'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='13' fill='%23fff'%3ERA2%3C/text%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #12151c;
-    --panel: #1b202b;
-    --border: #2e3648;
-    --accent: #e53935;
+    --bg: #0c0f14;
+    --panel: #191e27;
+    --panel-light: #252c38;
+    --border: #384252;
+    --border-dark: #0e1218;
+    --accent: #d92b2b;
+    --accent-glow: #ff5544;
+    --amber: #f5a623;
     --text: #e2e8f0;
+    --muted: #8b9bb4;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
   body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
   header {
-    background: var(--panel); border-bottom: 1px solid var(--border);
-    padding: 10px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: linear-gradient(180deg, #272e3a 0%, #171c24 100%);
+    border-bottom: 2px solid #0b0e13;
+    box-shadow: 0 2px 0 rgba(217,43,43,0.45), 0 4px 16px rgba(0,0,0,0.6);
+    padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    z-index: 10;
   }
-  header h1 { font-size: 1.1rem; letter-spacing: 0.5px; color: #fff; }
-  header h1 span { color: var(--accent); }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-badge {
+    width: 28px; height: 28px; border-radius: 4px;
+    background: radial-gradient(circle at 35% 30%, #ff5a4a 0%, #b91c1c 65%, #5c0c0c 100%);
+    border: 1px solid #f87171;
+    box-shadow: inset 0 1px 2px rgba(255,255,255,0.4), 0 0 10px rgba(217,43,43,0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 0.72rem; color: #fff; letter-spacing: -0.5px;
+  }
+  header h1 { font-size: 1.05rem; letter-spacing: 1px; color: #f8fafc; font-weight: 800; text-transform: uppercase; text-shadow: 0 1px 2px #000; }
+  header h1 span { color: var(--accent-glow); }
   .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  input, select, button {
-    background: #252c3b; color: #fff; border: 1px solid var(--border);
-    padding: 6px 10px; border-radius: 6px; font-size: 0.85rem;
+  input[type="text"], select, button {
+    background: linear-gradient(180deg, #262e3c 0%, #1c222d 100%);
+    color: #f1f5f9;
+    border: 1px solid var(--border);
+    border-bottom-color: #0e1218;
+    padding: 6px 10px; border-radius: 4px; font-size: 0.82rem;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
   }
-  button { cursor: pointer; font-weight: 600; transition: 0.15s; }
-  button:hover { background: #323b4f; }
-  button.primary { background: var(--accent); border-color: var(--accent); }
-  button.primary:hover { background: #c62828; }
+  input[type="text"]:focus, select:focus { outline: none; border-color: var(--amber); }
+  button { cursor: pointer; font-weight: 700; letter-spacing: 0.3px; transition: 0.12s ease; }
+  button:hover { background: linear-gradient(180deg, #323c4e 0%, #242b38 100%); border-color: #4b586e; }
+  button.primary {
+    background: linear-gradient(180deg, #e53935 0%, #a71d1a 100%);
+    border-color: #f87171; border-bottom-color: #5a0f0e;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 0 12px rgba(217,43,43,0.35);
+  }
+  button.primary:hover { background: linear-gradient(180deg, #ef5350 0%, #c62828 100%); }
+  .toggle-label {
+    font-size: 0.8rem; display: flex; align-items: center; gap: 5px;
+    color: #cbd5e1; cursor: pointer; user-select: none;
+    background: rgba(0,0,0,0.25); padding: 5px 8px; border-radius: 4px; border: 1px solid #2b3342;
+  }
+  .toggle-label input { accent-color: var(--accent-glow); }
   .workspace { display: flex; flex: 1; overflow: hidden; }
   .sidebar {
-    width: 240px; background: var(--panel); border-right: 1px solid var(--border);
-    padding: 14px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
+    width: 248px;
+    background: linear-gradient(180deg, #1b212b 0%, #13171f 100%);
+    border-right: 2px solid #0a0d12;
+    box-shadow: inset -1px 0 0 rgba(255,255,255,0.06);
+    padding: 12px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
   }
-  .section-title { font-size: 0.75rem; text-transform: uppercase; color: #94a3b8; font-weight: 700; margin-bottom: 6px; }
+  .section-title {
+    font-size: 0.7rem; text-transform: uppercase; color: var(--amber);
+    font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;
+    padding-bottom: 4px; border-bottom: 1px solid #2a3342;
+    text-shadow: 0 1px 1px #000;
+  }
   .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .tool-btn {
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 10px 6px; border-radius: 8px; border: 2px solid transparent; background: #252c3b;
-    font-size: 0.78rem; gap: 4px; text-align: center;
+    padding: 8px 6px; border-radius: 4px;
+    border: 1px solid #2f3848; border-top-color: #3f4b60; border-bottom-color: #11151d;
+    background: linear-gradient(180deg, #252c39 0%, #1a202a 100%);
+    font-size: 0.75rem; gap: 5px; text-align: center; color: #dbe4f0;
   }
-  .tool-btn.active { border-color: #38bdf8; background: #1e3a5f; }
-  .swatch { width: 22px; height: 22px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.25); }
+  .tool-btn:hover { background: linear-gradient(180deg, #2f3848 0%, #222936 100%); }
+  .tool-btn.active {
+    border-color: var(--amber);
+    background: linear-gradient(180deg, #3c311a 0%, #261f12 100%);
+    box-shadow: inset 0 0 8px rgba(245,166,35,0.25), 0 0 8px rgba(245,166,35,0.25);
+    color: #fff;
+  }
+  .swatch {
+    width: 30px; height: 24px; border-radius: 3px;
+    border: 1px solid rgba(0,0,0,0.7);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 2px rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 0.72rem;
+  }
+  .swatch-grass {
+    background:
+      radial-gradient(circle at 25% 30%, #688c43 0 2px, transparent 3px),
+      radial-gradient(circle at 75% 70%, #3d5726 0 3px, transparent 4px),
+      linear-gradient(135deg, #4f6f33 0%, #3e5928 50%, #567638 100%);
+  }
+  .swatch-water {
+    background:
+      repeating-linear-gradient(160deg, rgba(160,220,255,0.28) 0 2px, transparent 2px 6px),
+      linear-gradient(180deg, #1b659e 0%, #0f3f72 100%);
+  }
+  .swatch-concrete {
+    background:
+      linear-gradient(90deg, transparent 47%, rgba(0,0,0,0.35) 48%, rgba(255,255,255,0.18) 51%, transparent 52%),
+      linear-gradient(0deg, transparent 47%, rgba(0,0,0,0.35) 48%, rgba(255,255,255,0.18) 51%, transparent 52%),
+      linear-gradient(135deg, #8b9199 0%, #6d747d 100%);
+  }
+  .swatch-ore {
+    background:
+      radial-gradient(circle at 30% 35%, #fff176 0 2px, #f59e0b 3px 5px, transparent 6px),
+      radial-gradient(circle at 68% 60%, #fde047 0 2px, #b45309 4px 6px, transparent 7px),
+      radial-gradient(circle at 50% 45%, #facc15 0 3px, transparent 5px),
+      #4b4528;
+  }
+  .swatch-gems {
+    background:
+      radial-gradient(circle at 30% 35%, #ffffff 0 1px, #f472b6 2px 4px, transparent 5px),
+      radial-gradient(circle at 68% 60%, #e0f2fe 0 1px, #38bdf8 2px 4px, transparent 5px),
+      radial-gradient(circle at 52% 48%, #f0abfc 0 2px, #a855f7 4px 6px, transparent 7px),
+      #2d2336;
+  }
+  .swatch-erase {
+    background: repeating-linear-gradient(45deg, #1b222e 0 4px, #2a3342 4px 8px);
+    color: #94a3b8;
+  }
+  .swatch-oil {
+    background: linear-gradient(180deg, #27272a 0%, #090d16 100%);
+    border-color: #f97316;
+    color: #fb923c;
+  }
+  .swatch-tree {
+    background:
+      radial-gradient(circle at 42% 38%, #4d8a3f 0 4px, #214e24 6px 9px, transparent 10px),
+      radial-gradient(circle at 62% 62%, #193b1c 0 6px, transparent 8px),
+      #3f5a2b;
+  }
+  .canvas-stage {
+    flex: 1; display: flex; flex-direction: column; overflow: hidden;
+    background: radial-gradient(circle at center, #141922 0%, #090b10 100%);
+  }
   .canvas-wrap {
     flex: 1; display: flex; align-items: center; justify-content: center;
-    background: #0b0d12; overflow: auto; padding: 20px; position: relative;
+    overflow: auto; padding: 18px; position: relative;
   }
-  canvas { border: 2px solid var(--border); box-shadow: 0 10px 30px rgba(0,0,0,0.6); cursor: crosshair; }
-  .hint { font-size: 0.75rem; color: #94a3b8; line-height: 1.4; }
+  canvas {
+    border: 3px solid #2b3342;
+    outline: 1px solid #090b10;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.06);
+    cursor: crosshair;
+    image-rendering: pixelated;
+  }
+  .statusbar {
+    height: 28px; padding: 0 14px;
+    background: linear-gradient(180deg, #1a202a 0%, #12161e 100%);
+    border-top: 1px solid #2c3545;
+    display: flex; align-items: center; justify-content: space-between;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.72rem; color: #94a3b8;
+  }
+  .statusbar strong { color: #e2e8f0; }
+  .hint {
+    font-size: 0.73rem; color: #94a3b8; line-height: 1.45;
+    background: rgba(0,0,0,0.28); border: 1px solid #262f3e; border-radius: 4px; padding: 9px;
+  }
+  .hint strong { color: #e2e8f0; }
+  .hint code { color: var(--amber); font-family: ui-monospace, monospace; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>RED ALERT 2 <span>MAP MAKER</span></h1>
+  <div class="brand">
+    <div class="brand-badge">RA2</div>
+    <h1>RED ALERT 2 <span>MAP MAKER</span></h1>
+  </div>
   <div class="controls">
     <input type="text" id="mapName" value="My Custom Arena" placeholder="Map Name" title="Map Name">
     <select id="mapSize" title="Map Size">
@@ -67,8 +196,11 @@
       <option value="3" selected>Brush: 3x3</option>
       <option value="5">Brush: 5x5</option>
     </select>
-    <label style="font-size:0.82rem; display:flex; align-items:center; gap:4px;">
-      <input type="checkbox" id="mirrorMode" checked> Mirror (Fair 1v1)
+    <label class="toggle-label" title="Toggle mirror symmetry">
+      <input type="checkbox" id="mirrorMode" checked> Mirror
+    </label>
+    <label class="toggle-label" title="Toggle subtle tile grid">
+      <input type="checkbox" id="showGrid" checked> Grid
     </label>
     <button id="clearBtn">Reset Map</button>
     <button class="primary" id="exportBtn">Download .MAP</button>
@@ -78,26 +210,26 @@
 <div class="workspace">
   <aside class="sidebar">
     <div>
-      <div class="section-title">Terrain & Resources</div>
+      <div class="section-title">Terrain &amp; Resources</div>
       <div class="tool-grid" id="terrainTools">
-        <button class="tool-btn active" data-tool="grass"><div class="swatch" style="background:#3a6b35;"></div>Grass</button>
-        <button class="tool-btn" data-tool="water"><div class="swatch" style="background:#1d4ed8;"></div>Water</button>
-        <button class="tool-btn" data-tool="pavement"><div class="swatch" style="background:#64748b;"></div>Concrete</button>
-        <button class="tool-btn" data-tool="ore"><div class="swatch" style="background:#eab308;"></div>Gold Ore</button>
-        <button class="tool-btn" data-tool="gems"><div class="swatch" style="background:#ec4899;"></div>Gems</button>
-        <button class="tool-btn" data-tool="erase"><div class="swatch" style="background:#1e293b;"></div>Clear Object</button>
+        <button class="tool-btn active" data-tool="grass"><div class="swatch swatch-grass"></div>Grass</button>
+        <button class="tool-btn" data-tool="water"><div class="swatch swatch-water"></div>Water</button>
+        <button class="tool-btn" data-tool="pavement"><div class="swatch swatch-concrete"></div>Concrete</button>
+        <button class="tool-btn" data-tool="ore"><div class="swatch swatch-ore"></div>Gold Ore</button>
+        <button class="tool-btn" data-tool="gems"><div class="swatch swatch-gems"></div>Gems</button>
+        <button class="tool-btn" data-tool="erase"><div class="swatch swatch-erase">&times;</div>Clear</button>
       </div>
     </div>
 
     <div>
-      <div class="section-title">Objects & Spawns</div>
+      <div class="section-title">Objects &amp; Spawns</div>
       <div class="tool-grid" id="objectTools">
-        <button class="tool-btn" data-tool="p1"><div class="swatch" style="background:#ef4444;color:#fff;font-weight:bold;line-height:20px;">P1</div>Player 1</button>
-        <button class="tool-btn" data-tool="p2"><div class="swatch" style="background:#3b82f6;color:#fff;font-weight:bold;line-height:20px;">P2</div>Player 2</button>
-        <button class="tool-btn" data-tool="p3"><div class="swatch" style="background:#22c55e;color:#fff;font-weight:bold;line-height:20px;">P3</div>Player 3</button>
-        <button class="tool-btn" data-tool="p4"><div class="swatch" style="background:#f59e0b;color:#fff;font-weight:bold;line-height:20px;">P4</div>Player 4</button>
-        <button class="tool-btn" data-tool="oil"><div class="swatch" style="background:#111827;border-color:#f97316;color:#f97316;font-weight:bold;line-height:20px;">$</div>Oil Derrick</button>
-        <button class="tool-btn" data-tool="tree"><div class="swatch" style="background:#14532d;"></div>Tree</button>
+        <button class="tool-btn" data-tool="p1"><div class="swatch" style="background:linear-gradient(135deg,#ef4444,#991b1b);color:#fff;">P1</div>Player 1</button>
+        <button class="tool-btn" data-tool="p2"><div class="swatch" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;">P2</div>Player 2</button>
+        <button class="tool-btn" data-tool="p3"><div class="swatch" style="background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;">P3</div>Player 3</button>
+        <button class="tool-btn" data-tool="p4"><div class="swatch" style="background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;">P4</div>Player 4</button>
+        <button class="tool-btn" data-tool="oil"><div class="swatch swatch-oil">$</div>Oil Derrick</button>
+        <button class="tool-btn" data-tool="tree"><div class="swatch swatch-tree"></div>Tree</button>
       </div>
     </div>
 
@@ -109,9 +241,15 @@
     </div>
   </aside>
 
-  <main class="canvas-wrap">
-    <canvas id="mapCanvas"></canvas>
-  </main>
+  <section class="canvas-stage">
+    <main class="canvas-wrap">
+      <canvas id="mapCanvas"></canvas>
+    </main>
+    <div class="statusbar">
+      <div id="statusCoords">CELL: <strong>--,--</strong> | ISO: <strong>--,--</strong></div>
+      <div id="statusStats">TOOL: <strong>GRASS</strong> | THEATER: <strong>TEMPERATE</strong></div>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -122,6 +260,7 @@ let size = 70;
 let cellPx = 8;
 let currentTool = 'grass';
 let isDrawing = false;
+let hoverCell = null;
 
 // Map state
 let terrain = []; // 0 = grass, 1 = water, 2 = pavement
@@ -129,18 +268,42 @@ let overlay = []; // 0 = none, 1 = ore, 2 = gems
 let objects = []; // {x, y, type: 'oil'|'tree'}
 let spawns = { 0: {x: 12, y: 12}, 1: {x: 57, y: 57} }; // Waypoints 0..7
 
-const COLORS = {
-  grass: '#3a6b35',
-  water: '#1d4ed8',
-  pavement: '#64748b',
-  ore: '#eab308',
-  gems: '#ec4899',
-  tree: '#14532d'
-};
+// Offscreen terrain cache so cursor hover stays instant
+let terrainImageData = null;
+let terrainDirty = true;
+
+function hash2D(x, y, seed = 0) {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967295;
+}
+
+function smoothNoise(x, y, scale, seed = 0) {
+  const fx = x / scale;
+  const fy = y / scale;
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  const sx = tx * tx * (3 - 2 * tx);
+  const sy = ty * ty * (3 - 2 * ty);
+  const v00 = hash2D(x0, y0, seed);
+  const v10 = hash2D(x0 + 1, y0, seed);
+  const v01 = hash2D(x0, y0 + 1, seed);
+  const v11 = hash2D(x0 + 1, y0 + 1, seed);
+  const a = v00 + (v10 - v00) * sx;
+  const b = v01 + (v11 - v01) * sx;
+  return a + (b - a) * sy;
+}
+
+function clampByte(v) {
+  return v < 0 ? 0 : (v > 255 ? 255 : v | 0);
+}
 
 function initMap(newSize) {
   size = newSize;
-  cellPx = Math.max(6, Math.floor(580 / size));
+  cellPx = Math.max(6, Math.floor(640 / size));
   canvas.width = size * cellPx;
   canvas.height = size * cellPx;
 
@@ -154,6 +317,9 @@ function initMap(newSize) {
   // Starter ore patches
   paintCircle(spawns[0].x + 5, spawns[0].y + 2, 3, 'ore', false);
   paintCircle(spawns[1].x - 5, spawns[1].y - 2, 3, 'ore', false);
+  terrainDirty = true;
+  terrainImageData = null;
+  updateStatusBar();
   render();
 }
 
@@ -219,65 +385,446 @@ function handlePointer(e, isClick = false) {
   }
 }
 
-function render() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      // Border highlight
-      if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) {
-        ctx.fillStyle = '#1e293b';
-      } else if (terrain[y][x] === 1) {
-        ctx.fillStyle = COLORS.water;
-      } else if (terrain[y][x] === 2) {
-        ctx.fillStyle = COLORS.pavement;
-      } else {
-        ctx.fillStyle = COLORS.grass;
-      }
-      ctx.fillRect(x * cellPx, y * cellPx, cellPx, cellPx);
+function updateStatusBar() {
+  const coordsEl = document.getElementById('statusCoords');
+  const statsEl = document.getElementById('statusStats');
+  if (!coordsEl || !statsEl) return;
+  if (hoverCell) {
+    const { rx, ry } = toIsoCoord(hoverCell.x, hoverCell.y);
+    coordsEl.innerHTML = `CELL: <strong>${hoverCell.x},${hoverCell.y}</strong> | ISO: <strong>${rx},${ry}</strong>`;
+  } else {
+    coordsEl.innerHTML = `CELL: <strong>--,--</strong> | ISO: <strong>--,--</strong>`;
+  }
+  const toolName = currentTool.toUpperCase();
+  statsEl.innerHTML = `TOOL: <strong>${toolName}</strong> | MAP: <strong>${size}x${size}</strong> | THEATER: <strong>TEMPERATE</strong>`;
+}
 
-      if (overlay[y][x] === 1) {
-        ctx.fillStyle = COLORS.ore;
-        ctx.fillRect(x * cellPx + 1, y * cellPx + 1, cellPx - 2, cellPx - 2);
-      } else if (overlay[y][x] === 2) {
-        ctx.fillStyle = COLORS.gems;
-        ctx.fillRect(x * cellPx + 1, y * cellPx + 1, cellPx - 2, cellPx - 2);
+function isLand(x, y) {
+  if (x < 0 || y < 0 || x >= size || y >= size) return true;
+  return terrain[y][x] !== 1;
+}
+
+function isWater(x, y) {
+  if (x < 0 || y < 0 || x >= size || y >= size) return false;
+  return terrain[y][x] === 1;
+}
+
+function renderTerrainPixels() {
+  if (!terrainDirty && terrainImageData) {
+    ctx.putImageData(terrainImageData, 0, 0);
+    return;
+  }
+  const w = canvas.width;
+  const h = canvas.height;
+  const img = terrainImageData || ctx.createImageData(w, h);
+  const data = img.data;
+  const showGrid = document.getElementById('showGrid') ? document.getElementById('showGrid').checked : false;
+
+  for (let cy = 0; cy < size; cy++) {
+    for (let cx = 0; cx < size; cx++) {
+      const isBorder = cx < 2 || cy < 2 || cx >= size - 2 || cy >= size - 2;
+      const t = terrain[cy][cx];
+      const cellHash = hash2D(cx, cy, 11);
+
+      // Neighbor flags for automatic shoreline / curb blending
+      const nLand = t === 1 && isLand(cx, cy - 1);
+      const sLand = t === 1 && isLand(cx, cy + 1);
+      const wLand = t === 1 && isLand(cx - 1, cy);
+      const eLand = t === 1 && isLand(cx + 1, cy);
+      const shallowWater = t === 1 && (nLand || sLand || wLand || eLand);
+      const deepWater = t === 1 && !shallowWater && (
+        isWater(cx - 1, cy - 1) && isWater(cx + 1, cy - 1) &&
+        isWater(cx - 1, cy + 1) && isWater(cx + 1, cy + 1) &&
+        !isLand(cx - 2, cy) && !isLand(cx + 2, cy) && !isLand(cx, cy - 2) && !isLand(cx, cy + 2)
+      );
+
+      const nGrass = t === 2 && terrain[cy - 1] && terrain[cy - 1][cx] !== 2;
+      const sGrass = t === 2 && terrain[cy + 1] && terrain[cy + 1][cx] !== 2;
+      const wGrass = t === 2 && terrain[cy][cx - 1] !== 2;
+      const eGrass = t === 2 && terrain[cy][cx + 1] !== 2;
+
+      const adjWater = t === 0 && (isWater(cx, cy - 1) || isWater(cx, cy + 1) || isWater(cx - 1, cy) || isWater(cx + 1, cy));
+
+      for (let py = 0; py < cellPx; py++) {
+        const gy = cy * cellPx + py;
+        const vEdge = py === 0 || py === cellPx - 1;
+        for (let px = 0; px < cellPx; px++) {
+          const gx = cx * cellPx + px;
+          const idx = (gy * w + gx) * 4;
+          let r, g, b;
+
+          if (isBorder) {
+            // Classic RA2 tactical hazard shroud rim
+            const stripe = ((gx + gy) >> 3) & 1;
+            const grain = (hash2D(gx, gy, 99) - 0.5) * 10;
+            if (stripe) { r = 24 + grain; g = 29 + grain; b = 38 + grain; }
+            else { r = 17 + grain; g = 21 + grain; b = 29 + grain; }
+            // Crisp inner boundary line next to playable map
+            const innerEdge =
+              (cx === 1 && px === cellPx - 1 && cy >= 2 && cy < size - 2) ||
+              (cx === size - 2 && px === 0 && cy >= 2 && cy < size - 2) ||
+              (cy === 1 && py === cellPx - 1 && cx >= 2 && cx < size - 2) ||
+              (cy === size - 2 && py === 0 && cx >= 2 && cx < size - 2);
+            if (innerEdge) { r = 205; g = 75; b = 55; }
+          } else if (t === 1) {
+            // Authentic RA2 Temperate Water with sandy shoals, foam & wave crests
+            const wave = smoothNoise(gx * 0.85, gy * 1.6, 14, 41);
+            const fine = hash2D(gx, gy, 73);
+            const distN = nLand ? py : 99;
+            const distS = sLand ? cellPx - 1 - py : 99;
+            const distW = wLand ? px : 99;
+            const distE = eLand ? cellPx - 1 - px : 99;
+            const shoreDist = Math.min(distN, distS, distW, distE);
+
+            if (shoreDist === 0) {
+              // Sandy wet bank
+              r = 148 + (fine - 0.5) * 26;
+              g = 132 + (fine - 0.5) * 24;
+              b = 92 + (fine - 0.5) * 18;
+            } else if (shoreDist === 1 && fine > 0.35) {
+              // Breaking surf / foam
+              r = 155 + (fine - 0.5) * 30;
+              g = 205 + (fine - 0.5) * 25;
+              b = 228 + (fine - 0.5) * 18;
+            } else if (shallowWater) {
+              // Shallow coastal turquoise-blue
+              r = 28 + wave * 24 + (fine - 0.5) * 8;
+              g = 104 + wave * 34 + (fine - 0.5) * 10;
+              b = 152 + wave * 30 + (fine - 0.5) * 10;
+            } else {
+              // Mid/deep water with subtle wave crests
+              const depthShift = deepWater ? -14 : 0;
+              const crest = (Math.sin(gy * 0.65 + wave * 4.2) > 0.86 && fine > 0.45) ? 26 : 0;
+              r = 22 + depthShift * 0.4 + wave * 18 + crest * 0.8 + (fine - 0.5) * 6;
+              g = 72 + depthShift + wave * 26 + crest + (fine - 0.5) * 8;
+              b = 128 + depthShift + wave * 28 + crest * 1.1 + (fine - 0.5) * 8;
+            }
+          } else if (t === 2) {
+            // Weathered RA2 Concrete slabs with expansion joints, bevels & grime
+            const slabTone = (cellHash - 0.5) * 16;
+            const grime = (smoothNoise(gx, gy, 18, 53) - 0.5) * 22;
+            const speck = (hash2D(gx, gy, 17) - 0.5) * 18;
+            r = 126 + slabTone + grime + speck;
+            g = 130 + slabTone + grime + speck;
+            b = 133 + slabTone + grime + speck;
+
+            // Expansion joints on slab perimeter
+            if (py === 0 || px === 0) { r += 16; g += 16; b += 15; }
+            if (py === cellPx - 1 || px === cellPx - 1) { r -= 26; g -= 26; b -= 26; }
+            // Darker curb edge touching grass or water
+            if ((nGrass && py === 0) || (sGrass && py === cellPx - 1) || (wGrass && px === 0) || (eGrass && px === cellPx - 1)) {
+              r -= 34; g -= 34; b -= 34;
+            }
+          } else {
+            // Authentic RA2 Temperate Grass: multi-octave olive/meadow/dirt grain
+            const macro = smoothNoise(gx, gy, 46, 3);    // rolling meadow patches
+            const mid = smoothNoise(gx, gy, 15, 7);      // mottled turf tufts
+            const micro = smoothNoise(gx, gy, 4.5, 19);  // fine organic clusters
+            const blade = hash2D(gx, gy, 31);            // crisp grass pixel grain
+
+            // Blend between lush dark olive, classic RA2 meadow green, and dry sunlit turf
+            r = 62 + macro * 34 + (mid - 0.5) * 20 + (micro - 0.5) * 14 + (blade - 0.5) * 16;
+            g = 86 + macro * 36 + (mid - 0.5) * 22 + (micro - 0.5) * 16 + (blade - 0.5) * 18;
+            b = 38 + macro * 18 + (mid - 0.5) * 12 + (micro - 0.5) * 8 + (blade - 0.5) * 12;
+
+            // Occasional dry earth / wildflower tuft specks
+            if (mid > 0.72 && blade > 0.74) {
+              r += 24; g += 16; b += 4;
+            } else if (mid < 0.28 && blade < 0.26) {
+              r -= 14; g -= 16; b -= 8;
+            }
+
+            // Soft sandy/earthy bank where grass meets water
+            if (adjWater) {
+              const nearW =
+                (isWater(cx, cy - 1) && py <= 1) ||
+                (isWater(cx, cy + 1) && py >= cellPx - 2) ||
+                (isWater(cx - 1, cy) && px <= 1) ||
+                (isWater(cx + 1, cy) && px >= cellPx - 2);
+              if (nearW) {
+                r = r * 0.45 + 132 * 0.55;
+                g = g * 0.45 + 118 * 0.55;
+                b = b * 0.45 + 78 * 0.55;
+              }
+            }
+          }
+
+          // Subtle tactical grid overlay (playable area only)
+          if (showGrid && !isBorder && (px === 0 || py === 0)) {
+            r *= 0.89; g *= 0.89; b *= 0.89;
+          }
+
+          data[idx] = clampByte(r);
+          data[idx + 1] = clampByte(g);
+          data[idx + 2] = clampByte(b);
+          data[idx + 3] = 255;
+        }
       }
     }
   }
+  ctx.putImageData(img, 0, 0);
+}
 
-  // Draw objects
-  for (const obj of objects) {
-    if (obj.type === 'tree') {
-      ctx.fillStyle = COLORS.tree;
-      ctx.beginPath();
-      ctx.arc((obj.x + 0.5) * cellPx, (obj.y + 0.5) * cellPx, cellPx * 0.65, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (obj.type === 'oil') {
-      ctx.fillStyle = '#090d16';
-      ctx.fillRect((obj.x - 0.5) * cellPx, (obj.y - 0.5) * cellPx, cellPx * 2, cellPx * 2);
-      ctx.strokeStyle = '#f97316';
-      ctx.strokeRect((obj.x - 0.5) * cellPx, (obj.y - 0.5) * cellPx, cellPx * 2, cellPx * 2);
+function drawOreCell(x, y) {
+  const ox = x * cellPx;
+  const oy = y * cellPx;
+  const cx = ox + cellPx * 0.5;
+  const cy = oy + cellPx * 0.5;
+  const h = hash2D(x, y, 201);
+
+  // Dark amber-brown mineral soil base
+  ctx.fillStyle = 'rgba(78, 58, 22, 0.72)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, cellPx * 0.58, cellPx * 0.52, h * Math.PI, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Layered gold ore crystals
+  const count = 4 + (Math.floor(h * 3));
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2 + hash2D(x + i, y, 307) * 0.9;
+    const dist = cellPx * (0.12 + hash2D(x, y + i, 409) * 0.28);
+    const nx = cx + Math.cos(a) * dist;
+    const ny = cy + Math.sin(a) * dist;
+    const r = Math.max(1.2, cellPx * (0.14 + hash2D(x + i, y + i, 503) * 0.14));
+
+    // Shadow base
+    ctx.fillStyle = '#92400e';
+    ctx.beginPath();
+    ctx.arc(nx + 0.6, ny + 0.7, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rich gold facet
+    ctx.fillStyle = i % 2 === 0 ? '#facc15' : '#f59e0b';
+    ctx.beginPath();
+    ctx.arc(nx, ny, r * 0.9, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bright specular glint
+    ctx.fillStyle = '#fef9c3';
+    ctx.fillRect(nx - r * 0.35, ny - r * 0.4, Math.max(1, r * 0.45), Math.max(1, r * 0.45));
+  }
+}
+
+function drawGemCell(x, y) {
+  const cx = (x + 0.5) * cellPx;
+  const cy = (y + 0.5) * cellPx;
+  const h = hash2D(x, y, 601);
+
+  // Dark violet-slate crystalline bed
+  ctx.fillStyle = 'rgba(42, 24, 52, 0.76)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, cellPx * 0.56, cellPx * 0.5, h * Math.PI, 0, Math.PI * 2);
+  ctx.fill();
+
+  const gemColors = ['#f472b6', '#e879f9', '#38bdf8', '#c084fc'];
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + h * 1.4;
+    const dist = cellPx * (0.12 + hash2D(x + i, y, 709) * 0.24);
+    const nx = cx + Math.cos(a) * dist;
+    const ny = cy + Math.sin(a) * dist;
+    const r = Math.max(1.4, cellPx * 0.22);
+
+    ctx.fillStyle = gemColors[(i + Math.floor(h * 4)) % gemColors.length];
+    ctx.beginPath();
+    ctx.moveTo(nx, ny - r);
+    ctx.lineTo(nx + r * 0.85, ny);
+    ctx.lineTo(nx, ny + r);
+    ctx.lineTo(nx - r * 0.85, ny);
+    ctx.closePath();
+    ctx.fill();
+
+    // Prism highlight
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(nx - 0.5, ny - r * 0.55, 1.3, 1.3);
+  }
+}
+
+function drawTree(obj) {
+  const cx = (obj.x + 0.5) * cellPx;
+  const cy = (obj.y + 0.5) * cellPx;
+  const r = Math.max(4, cellPx * 0.78);
+  const h = hash2D(obj.x, obj.y, 811);
+
+  // Cast shadow (sun from top-left)
+  ctx.fillStyle = 'rgba(10, 18, 8, 0.45)';
+  ctx.beginPath();
+  ctx.ellipse(cx + r * 0.4, cy + r * 0.35, r * 1.05, r * 0.75, 0.3, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Outer dark canopy
+  ctx.fillStyle = '#193b1a';
+  ctx.beginPath();
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + h;
+    const lr = r * (0.72 + (i % 2) * 0.25);
+    const px = cx + Math.cos(a) * lr;
+    const py = cy + Math.sin(a) * lr;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Mid forest foliage
+  ctx.fillStyle = '#2d5e27';
+  ctx.beginPath();
+  ctx.arc(cx - r * 0.1, cy - r * 0.1, r * 0.65, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Sunlit crown highlight
+  ctx.fillStyle = '#538a3d';
+  ctx.beginPath();
+  ctx.arc(cx - r * 0.22, cy - r * 0.24, r * 0.34, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawOilDerrick(obj) {
+  const x0 = (obj.x - 0.6) * cellPx;
+  const y0 = (obj.y - 0.6) * cellPx;
+  const s = cellPx * 2.2;
+  const cx = x0 + s * 0.5;
+  const cy = y0 + s * 0.5;
+
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  ctx.fillRect(x0 + 2, y0 + 2, s, s);
+
+  // Concrete pad foundation
+  ctx.fillStyle = '#6c737c';
+  ctx.fillRect(x0, y0, s, s);
+  ctx.strokeStyle = '#1f2937';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(x0, y0, s, s);
+
+  // Amber hazard corners
+  ctx.fillStyle = '#f59e0b';
+  const cSz = Math.max(2, s * 0.16);
+  ctx.fillRect(x0 + 1, y0 + 1, cSz, 2);
+  ctx.fillRect(x0 + s - cSz - 1, y0 + 1, cSz, 2);
+  ctx.fillRect(x0 + 1, y0 + s - 3, cSz, 2);
+  ctx.fillRect(x0 + s - cSz - 1, y0 + s - 3, cSz, 2);
+
+  // Dark machinery pit
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(x0 + s * 0.2, y0 + s * 0.2, s * 0.6, s * 0.6);
+
+  // Steel lattice derrick X-frame
+  ctx.strokeStyle = '#cbd5e1';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x0 + s * 0.22, y0 + s * 0.78);
+  ctx.lineTo(cx, y0 + s * 0.15);
+  ctx.lineTo(x0 + s * 0.78, y0 + s * 0.78);
+  ctx.moveTo(x0 + s * 0.22, y0 + s * 0.22);
+  ctx.lineTo(x0 + s * 0.78, y0 + s * 0.78);
+  ctx.moveTo(x0 + s * 0.78, y0 + s * 0.22);
+  ctx.lineTo(x0 + s * 0.22, y0 + s * 0.78);
+  ctx.stroke();
+
+  // Glowing amber beacon light
+  ctx.fillStyle = '#fb923c';
+  ctx.beginPath();
+  ctx.arc(cx, y0 + s * 0.24, Math.max(2, s * 0.12), 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.arc(cx, y0 + s * 0.24, Math.max(1, s * 0.05), 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawSpawnMarker(numIdx, pos) {
+  const pColors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
+  const color = pColors[numIdx] || '#fff';
+  const cx = (pos.x + 0.5) * cellPx;
+  const cy = (pos.y + 0.5) * cellPx;
+  const r = Math.max(9, cellPx * 1.45);
+
+  // Outer glow ring
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Tactical metallic ring
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Crosshair ticks
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(cx - r - 4, cy); ctx.lineTo(cx - r + 2, cy);
+  ctx.moveTo(cx + r - 2, cy); ctx.lineTo(cx + r + 4, cy);
+  ctx.moveTo(cx, cy - r - 4); ctx.lineTo(cx, cy - r + 2);
+  ctx.moveTo(cx, cy + r - 2); ctx.lineTo(cx, cy + r + 4);
+  ctx.stroke();
+
+  // Faction core badge
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff';
+  ctx.font = `900 ${Math.max(9, cellPx)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`P${numIdx + 1}`, cx, cy + 0.5);
+}
+
+function drawHoverPreview() {
+  if (!hoverCell) return;
+  const { x, y } = hoverCell;
+  if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) return;
+
+  const isBrush = !['oil', 'tree'].includes(currentTool) && !/^p[1-8]$/.test(currentTool);
+  const bSize = isBrush ? parseInt(document.getElementById('brushSize').value, 10) : 1;
+  const r = Math.floor(bSize / 2);
+  const drawBox = (cx, cy, stroke) => {
+    const x0 = Math.max(2, cx - r) * cellPx;
+    const y0 = Math.max(2, cy - r) * cellPx;
+    const x1 = (Math.min(size - 3, cx + r) + 1) * cellPx;
+    const y1 = (Math.min(size - 3, cy + r) + 1) * cellPx;
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x0 + 0.5, y0 + 0.5, x1 - x0 - 1, y1 - y0 - 1);
+  };
+
+  drawBox(x, y, 'rgba(255, 220, 100, 0.9)');
+  if (document.getElementById('mirrorMode').checked) {
+    drawBox(size - 1 - x, size - 1 - y, 'rgba(100, 210, 255, 0.7)');
+  }
+}
+
+function render() {
+  renderTerrainPixels();
+
+  // Draw overlays (ore & gems)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (overlay[y][x] === 1) drawOreCell(x, y);
+      else if (overlay[y][x] === 2) drawGemCell(x, y);
     }
+  }
+
+  // Draw objects sorted top-to-bottom for natural overlap
+  const sortedObjs = objects.slice().sort((a, b) => a.y - b.y);
+  for (const obj of sortedObjs) {
+    if (obj.type === 'tree') drawTree(obj);
+    else if (obj.type === 'oil') drawOilDerrick(obj);
   }
 
   // Draw spawns
-  const pColors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
   Object.entries(spawns).forEach(([idx, pos]) => {
     const numIdx = Number(idx);
     if (!Number.isInteger(numIdx) || numIdx < 0 || !pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
-    ctx.fillStyle = pColors[numIdx] || '#fff';
-    ctx.beginPath();
-    ctx.arc((pos.x + 0.5) * cellPx, (pos.y + 0.5) * cellPx, cellPx * 1.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = '#fff';
-    ctx.font = `bold ${Math.max(9, cellPx)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(`P${numIdx + 1}`, (pos.x + 0.5) * cellPx, (pos.y + 0.5) * cellPx);
+    drawSpawnMarker(numIdx, pos);
   });
+
+  drawHoverPreview();
 }
 
 // UI Events
@@ -286,14 +833,25 @@ document.querySelectorAll('.tool-btn').forEach(btn => {
     document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     currentTool = btn.dataset.tool;
+    updateStatusBar();
   });
 });
 
 canvas.addEventListener('mousedown', e => { isDrawing = true; handlePointer(e, true); });
-canvas.addEventListener('mousemove', e => { if (isDrawing) handlePointer(e, false); });
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const hx = Math.floor((e.clientX - rect.left) / cellPx);
+  const hy = Math.floor((e.clientY - rect.top) / cellPx);
+  const changed = !hoverCell || hoverCell.x !== hx || hoverCell.y !== hy;
+  hoverCell = (hx >= 0 && hy >= 0 && hx < size && hy < size) ? { x: hx, y: hy } : null;
+  if (isDrawing) handlePointer(e, false);
+  else if (changed) { updateStatusBar(); render(); }
+});
+canvas.addEventListener('mouseleave', () => { hoverCell = null; updateStatusBar(); render(); });
 window.addEventListener('mouseup', () => { isDrawing = false; });
 document.getElementById('mapSize').addEventListener('change', e => initMap(parseInt(e.target.value, 10)));
 document.getElementById('clearBtn').addEventListener('click', () => initMap(size));
+document.getElementById('showGrid').addEventListener('change', () => { terrainDirty = true; render(); });
 
 // --- RA2 Binary Pack Encoders (LCW / Format80 + Base64) ---
 function encodeLCW(src) {
