@@ -190,8 +190,8 @@ function handlePointer(e, isClick = false) {
 
   const mirror = document.getElementById('mirrorMode').checked;
 
-  if (currentTool.startsWith('p')) {
-    const idx = parseInt(currentTool[1], 10) - 1;
+  if (/^p[1-8]$/.test(currentTool)) {
+    const idx = parseInt(currentTool.slice(1), 10) - 1;
     spawns[idx] = { x, y };
     if (mirror && idx === 0) spawns[1] = { x: size - 1 - x, y: size - 1 - y };
     render();
@@ -263,7 +263,9 @@ function render() {
   // Draw spawns
   const pColors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
   Object.entries(spawns).forEach(([idx, pos]) => {
-    ctx.fillStyle = pColors[idx] || '#fff';
+    const numIdx = Number(idx);
+    if (!Number.isInteger(numIdx) || numIdx < 0 || !pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
+    ctx.fillStyle = pColors[numIdx] || '#fff';
     ctx.beginPath();
     ctx.arc((pos.x + 0.5) * cellPx, (pos.y + 0.5) * cellPx, cellPx * 1.3, 0, Math.PI * 2);
     ctx.fill();
@@ -274,7 +276,7 @@ function render() {
     ctx.font = `bold ${Math.max(9, cellPx)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`P${Number(idx) + 1}`, (pos.x + 0.5) * cellPx, (pos.y + 0.5) * cellPx);
+    ctx.fillText(`P${numIdx + 1}`, (pos.x + 0.5) * cellPx, (pos.y + 0.5) * cellPx);
   });
 }
 
@@ -295,14 +297,54 @@ document.getElementById('clearBtn').addEventListener('click', () => initMap(size
 
 // --- RA2 Binary Pack Encoders (LCW / Format80 + Base64) ---
 function encodeLCW(src) {
-  // Uncompressed-block LCW encoding (valid Format80 stream readable by RA2 & Chrono Divide)
+  // Format80 / LCW encoder with 0xFE run-length fill compression and literal copies
   const out = [];
   let pos = 0;
-  while (pos < src.length) {
-    const chunk = Math.min(63, src.length - pos);
-    out.push(0x80 | chunk); // 10xxxxxx = literal copy of up to 63 bytes
-    for (let i = 0; i < chunk; i++) out.push(src[pos++]);
+  let litStart = 0;
+  let litLen = 0;
+
+  function flushLiterals() {
+    while (litLen > 0) {
+      const chunk = Math.min(63, litLen);
+      out.push(0x80 | chunk); // 10xxxxxx = literal copy of 1..63 bytes
+      for (let i = 0; i < chunk; i++) {
+        out.push(src[litStart + i]);
+      }
+      litStart += chunk;
+      litLen -= chunk;
+    }
   }
+
+  while (pos < src.length) {
+    const val = src[pos];
+    let runLen = 1;
+    while (pos + runLen < src.length && src[pos + runLen] === val && runLen < 0xFFFF) {
+      runLen++;
+    }
+
+    // 0xFE fill command takes 4 bytes: [0xFE][countLo][countHi][value]
+    // Use fill when >= 4 bytes with no buffered literals, or >= 5 bytes to break a literal run
+    if (runLen >= (litLen > 0 ? 5 : 4)) {
+      flushLiterals();
+      out.push(0xFE, runLen & 0xFF, (runLen >> 8) & 0xFF, val);
+      pos += runLen;
+      litStart = pos;
+    } else {
+      if (litLen === 0) litStart = pos;
+      litLen += runLen;
+      pos += runLen;
+      while (litLen >= 63) {
+        out.push(0x80 | 63);
+        for (let i = 0; i < 63; i++) {
+          out.push(src[litStart + i]);
+        }
+        litStart += 63;
+        litLen -= 63;
+      }
+    }
+  }
+
+  flushLiterals();
   out.push(0x80); // End of LCW stream marker
   return new Uint8Array(out);
 }
@@ -325,9 +367,11 @@ function packSection(rawBytes) {
   let ptr = 0;
   for (const c of chunks) { merged.set(c, ptr); ptr += c.length; }
 
-  let binary = '';
-  for (let i = 0; i < merged.length; i++) binary += String.fromCharCode(merged[i]);
-  const b64 = btoa(binary);
+  const parts = [];
+  for (let i = 0; i < merged.length; i += 0x8000) {
+    parts.push(String.fromCharCode.apply(null, merged.subarray(i, i + 0x8000)));
+  }
+  const b64 = btoa(parts.join(''));
   const lines = [];
   for (let i = 0; i < b64.length; i += 70) {
     lines.push(`${lines.length + 1}=${b64.slice(i, i + 70)}`);
@@ -345,7 +389,14 @@ function toIsoCoord(gx, gy) {
 function exportRA2Map() {
   const mapTitle = document.getElementById('mapName').value.trim() || 'Custom Arena';
   const fullDim = size * 2 + 4;
-  const spawnKeys = Object.keys(spawns).sort();
+
+  // Collect valid placed spawns sorted by slot index and re-index sequentially (0, 1, 2, ...)
+  const validSpawns = Object.entries(spawns)
+    .filter(([k, pos]) => /^\d+$/.test(k) && pos && Number.isFinite(pos.x) && Number.isFinite(pos.y))
+    .sort(([a], [b]) => Number(a) - Number(b))
+    .map(([, pos]) => pos);
+  const playerCount = validSpawns.length;
+  const minPlayers = Math.min(2, playerCount);
 
   // 1. Build IsoMapPack5 records (11 bytes per cell: rx[2], ry[2], tileNum[4], subTile[1], level[1], ice[1])
   const tileRecords = [];
@@ -387,16 +438,16 @@ function exportRA2Map() {
     }
   }
 
-  // 3. Waypoints
-  const wpLines = spawnKeys.map(k => {
-    const { rx, ry } = toIsoCoord(spawns[k].x, spawns[k].y);
-    return `${k}=${ry * 1000 + rx}`;
+  // 3. Waypoints (sequential integer keys 0, 1, 2, ... matching MaxPlayer)
+  const wpLines = validSpawns.map((pos, idx) => {
+    const { rx, ry } = toIsoCoord(pos.x, pos.y);
+    return `${idx}=${ry * 1000 + rx}`;
   });
 
   // 4. Structures (Oil Derricks) & Terrain Objects (Trees)
   const structLines = [];
   const terrainLines = [];
-  objects.forEach((obj, idx) => {
+  objects.forEach((obj) => {
     const { rx, ry } = toIsoCoord(obj.x, obj.y);
     if (obj.type === 'oil') {
       structLines.push(`${structLines.length}=Neutral,CAOILD,256,${rx},${ry},0,None,0,0,1,1,0,0,0`);
@@ -405,9 +456,13 @@ function exportRA2Map() {
     }
   });
 
+  const isoPacked = packSection(isoRaw);
+  const ovlTypePacked = packSection(ovlType);
+  const ovlDataPacked = packSection(ovlData);
+
   const iniContent = `[Basic]
 Name=${mapTitle}
-Player=Multi${spawnKeys.length}
+Player=Multi1
 Percent=100
 GameMode=standard
 HomeCell=98
@@ -415,8 +470,8 @@ InitTime=10000
 Official=no
 EndOfGame=no
 FreeRadar=no
-MaxPlayer=${spawnKeys.length}
-MinPlayer=2
+MaxPlayer=${playerCount}
+MinPlayer=${minPlayers}
 SkipScore=yes
 TrainCrate=no
 TruckCrate=no
@@ -447,20 +502,22 @@ ${structLines.join('\n')}
 ${terrainLines.join('\n')}
 
 [IsoMapPack5]
-${packSection(isoRaw)}
+${isoPacked}
 
 [OverlayPack]
-${packSection(ovlType)}
+${ovlTypePacked}
 
 [OverlayDataPack]
-${packSection(ovlData)}
+${ovlDataPacked}
 `;
 
   const blob = new Blob([iniContent], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `${mapTitle.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.map`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 document.getElementById('exportBtn').addEventListener('click', exportRA2Map);
