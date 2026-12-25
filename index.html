@@ -1550,9 +1550,9 @@ function exportRA2Map() {
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const { rx, ry } = toIsoCoord(x, y);
-      let tileId = 0; // Temperate clear grass
-      if (terrain[y][x] === 1) tileId = 1; // Water
-      else if (terrain[y][x] === 2) tileId = 22; // Pavement
+      let tileId = 0; // Temperate clear grass (verified in working maps)
+      if (terrain[y][x] === 1) tileId = 418; // Water (verified in working maps)
+      else if (terrain[y][x] === 2) tileId = 493; // Concrete/paved land (verified in working maps)
       tileMap.set(ry * 512 + rx, tileId);
     }
   }
@@ -1616,7 +1616,7 @@ function exportRA2Map() {
     for (let dy = 0; dy <= 1; dy++) {
       for (let dx = 0; dx <= 1; dx++) {
         const key = (ry + dy) * 512 + (rx + dx);
-        if (usedStructCells.has(key) || (tileMap.has(key) && tileMap.get(key) === 1)) {
+        if (usedStructCells.has(key) || (tileMap.has(key) && tileMap.get(key) === 418)) {
           blocked = true;
         }
       }
@@ -1640,7 +1640,7 @@ function exportRA2Map() {
     const { rx, ry } = toIsoCoord(obj.x, obj.y);
     const key = ry * 512 + rx;
     if (usedStructCells.has(key) || usedTreeCells.has(key)) return;
-    if (tileMap.has(key) && tileMap.get(key) === 1) return;
+    if (tileMap.has(key) && tileMap.get(key) === 418) return;
     usedTreeCells.add(key);
     terrainLines.push(`${ry * 1000 + rx}=TREE01`);
   });
