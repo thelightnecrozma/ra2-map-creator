@@ -748,16 +748,51 @@ function paintCircle(cx, cy, radius, tool, allowMirror = true) {
   }
 }
 
+function isOilBlocked(x, y) {
+  return objects.some(o => o.type === 'oil' && x >= o.x && x <= o.x + 1 && y >= o.y && y <= o.y + 1);
+}
+
+function canPlaceOil(x, y) {
+  if (x < 2 || y < 2 || x + 1 >= size - 2 || y + 1 >= size - 2) return false;
+  for (let dy = 0; dy <= 1; dy++) {
+    for (let dx = 0; dx <= 1; dx++) {
+      if (terrain[y + dy][x + dx] === 1) return false;
+    }
+  }
+  return !objects.some(o => o.type === 'oil' && Math.abs(o.x - x) < 2 && Math.abs(o.y - y) < 2);
+}
+
+function placeOilAt(x, y) {
+  if (!canPlaceOil(x, y)) return false;
+  // Clear overlays and trees underneath the 2x2 derrick footprint
+  for (let dy = 0; dy <= 1; dy++) {
+    for (let dx = 0; dx <= 1; dx++) {
+      overlay[y + dy][x + dx] = 0;
+    }
+  }
+  objects = objects.filter(o => !(o.type === 'tree' && o.x >= x && o.x <= x + 1 && o.y >= y && o.y <= y + 1));
+  objects.push({ x, y, type: 'oil' });
+  return true;
+}
+
 function applySingle(x, y, tool) {
   if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) return;
-  if (tool === 'grass') { terrain[y][x] = 0; }
-  else if (tool === 'water') { terrain[y][x] = 1; overlay[y][x] = 0; }
-  else if (tool === 'pavement') { terrain[y][x] = 2; }
-  else if (tool === 'ore') { if (terrain[y][x] !== 1) overlay[y][x] = 1; }
-  else if (tool === 'gems') { if (terrain[y][x] !== 1) overlay[y][x] = 2; }
+  if (tool === 'grass') { if (terrain[y][x] !== 0) { terrain[y][x] = 0; terrainDirty = true; } }
+  else if (tool === 'water') {
+    if (isOilBlocked(x, y)) return;
+    if (terrain[y][x] !== 1) { terrain[y][x] = 1; terrainDirty = true; }
+    overlay[y][x] = 0;
+    objects = objects.filter(o => !(o.type === 'tree' && o.x === x && o.y === y));
+  }
+  else if (tool === 'pavement') { if (terrain[y][x] !== 2) { terrain[y][x] = 2; terrainDirty = true; } }
+  else if (tool === 'ore') { if (terrain[y][x] !== 1 && !isOilBlocked(x, y)) overlay[y][x] = 1; }
+  else if (tool === 'gems') { if (terrain[y][x] !== 1 && !isOilBlocked(x, y)) overlay[y][x] = 2; }
   else if (tool === 'erase') {
     overlay[y][x] = 0;
-    objects = objects.filter(o => o.x !== x || o.y !== y);
+    objects = objects.filter(o => {
+      if (o.type === 'oil') return !(x >= o.x && x <= o.x + 1 && y >= o.y && y <= o.y + 1);
+      return o.x !== x || o.y !== y;
+    });
   }
 }
 
@@ -777,14 +812,25 @@ function handlePointer(e, isClick = false) {
     return;
   }
 
-  if ((currentTool === 'oil' || currentTool === 'tree') && isClick) {
-    if (terrain[y][x] !== 1) {
+  if (currentTool === 'oil' && isClick) {
+    if (placeOilAt(x, y) && mirror) {
+      const mx = size - 2 - x, my = size - 2 - y;
+      placeOilAt(mx, my);
+    }
+    render();
+    return;
+  }
+
+  if (currentTool === 'tree' && isClick) {
+    if (terrain[y][x] !== 1 && !isOilBlocked(x, y)) {
       objects = objects.filter(o => o.x !== x || o.y !== y);
-      objects.push({ x, y, type: currentTool });
+      objects.push({ x, y, type: 'tree' });
       if (mirror) {
         const mx = size - 1 - x, my = size - 1 - y;
-        objects = objects.filter(o => o.x !== mx || o.y !== my);
-        objects.push({ x: mx, y: my, type: currentTool });
+        if (terrain[my][mx] !== 1 && !isOilBlocked(mx, my)) {
+          objects = objects.filter(o => o.x !== mx || o.y !== my);
+          objects.push({ x: mx, y: my, type: 'tree' });
+        }
       }
     }
     render();
@@ -1557,15 +1603,46 @@ function exportRA2Map() {
   });
 
   // 4. Structures (17-field RA2 format) & Terrain Objects (Trees)
+  // Enforce non-overlapping 2x2 isometric footprints and clear any overlays/trees underneath
   const structLines = [];
   const terrainLines = [];
+  const usedStructCells = new Set();
+  const usedTreeCells = new Set();
+
   objects.forEach((obj) => {
+    if (obj.type !== 'oil') return;
     const { rx, ry } = toIsoCoord(obj.x, obj.y);
-    if (obj.type === 'oil') {
-      structLines.push(`${structLines.length}=Neutral,CAOILD,256,${rx},${ry},64,None,1,0,1,0,0,None,None,None,0,0`);
-    } else if (obj.type === 'tree') {
-      terrainLines.push(`${ry * 1000 + rx}=TREE01`);
+    let blocked = false;
+    for (let dy = 0; dy <= 1; dy++) {
+      for (let dx = 0; dx <= 1; dx++) {
+        const key = (ry + dy) * 512 + (rx + dx);
+        if (usedStructCells.has(key) || (tileMap.has(key) && tileMap.get(key) === 1)) {
+          blocked = true;
+        }
+      }
     }
+    if (blocked) return;
+    for (let dy = 0; dy <= 1; dy++) {
+      for (let dx = 0; dx <= 1; dx++) {
+        const key = (ry + dy) * 512 + (rx + dx);
+        usedStructCells.add(key);
+        if (key >= 0 && key < 262144) {
+          ovlType[key] = 0xFF;
+          ovlData[key] = 0x00;
+        }
+      }
+    }
+    structLines.push(`${structLines.length}=Neutral,CAOILD,256,${rx},${ry},64,None,1,0,1,0,0,None,None,None,0,0`);
+  });
+
+  objects.forEach((obj) => {
+    if (obj.type !== 'tree') return;
+    const { rx, ry } = toIsoCoord(obj.x, obj.y);
+    const key = ry * 512 + rx;
+    if (usedStructCells.has(key) || usedTreeCells.has(key)) return;
+    if (tileMap.has(key) && tileMap.get(key) === 1) return;
+    usedTreeCells.add(key);
+    terrainLines.push(`${ry * 1000 + rx}=TREE01`);
   });
 
   // IsoMapPack5 MUST use LZO1X; OverlayPack & OverlayDataPack MUST use LCW/Format80
