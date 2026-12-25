@@ -7,250 +7,663 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23b91c1c'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='13' fill='%23fff'%3ERA2%3C/text%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0c0f14;
-    --panel: #191e27;
-    --panel-light: #252c38;
-    --border: #384252;
-    --border-dark: #0e1218;
-    --accent: #d92b2b;
-    --accent-glow: #ff5544;
-    --amber: #f5a623;
-    --text: #e2e8f0;
-    --muted: #8b9bb4;
+    --chrome-hi: #e2e8f0;
+    --chrome-mid: #8e96a3;
+    --chrome-lo: #3c424d;
+    --chrome-dark: #151920;
+    --red-hi: #b91c1c;
+    --red-mid: #6e0f0f;
+    --red-lo: #300606;
+    --gold: #facc15;
+    --gold-dim: #eab308;
+    --allied-blue: #3b82f6;
+    --amber: #f59e0b;
+    --bg: #07090d;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
-  body { background: var(--bg); color: var(--text); display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
-  header {
-    background: linear-gradient(180deg, #272e3a 0%, #171c24 100%);
-    border-bottom: 2px solid #0b0e13;
-    box-shadow: 0 2px 0 rgba(217,43,43,0.45), 0 4px 16px rgba(0,0,0,0.6);
-    padding: 8px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    z-index: 10;
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+  body {
+    background: var(--bg);
+    color: #e2e8f0;
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+    user-select: none;
   }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .brand-badge {
-    width: 28px; height: 28px; border-radius: 4px;
-    background: radial-gradient(circle at 35% 30%, #ff5a4a 0%, #b91c1c 65%, #5c0c0c 100%);
-    border: 1px solid #f87171;
-    box-shadow: inset 0 1px 2px rgba(255,255,255,0.4), 0 0 10px rgba(217,43,43,0.5);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 900; font-size: 0.72rem; color: #fff; letter-spacing: -0.5px;
-  }
-  header h1 { font-size: 1.05rem; letter-spacing: 1px; color: #f8fafc; font-weight: 800; text-transform: uppercase; text-shadow: 0 1px 2px #000; }
-  header h1 span { color: var(--accent-glow); }
-  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  input[type="text"], select, button {
-    background: linear-gradient(180deg, #262e3c 0%, #1c222d 100%);
-    color: #f1f5f9;
-    border: 1px solid var(--border);
-    border-bottom-color: #0e1218;
-    padding: 6px 10px; border-radius: 4px; font-size: 0.82rem;
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
-  }
-  input[type="text"]:focus, select:focus { outline: none; border-color: var(--amber); }
-  button { cursor: pointer; font-weight: 700; letter-spacing: 0.3px; transition: 0.12s ease; }
-  button:hover { background: linear-gradient(180deg, #323c4e 0%, #242b38 100%); border-color: #4b586e; }
-  button.primary {
-    background: linear-gradient(180deg, #e53935 0%, #a71d1a 100%);
-    border-color: #f87171; border-bottom-color: #5a0f0e;
-    text-shadow: 0 1px 2px rgba(0,0,0,0.6);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), 0 0 12px rgba(217,43,43,0.35);
-  }
-  button.primary:hover { background: linear-gradient(180deg, #ef5350 0%, #c62828 100%); }
-  .toggle-label {
-    font-size: 0.8rem; display: flex; align-items: center; gap: 5px;
-    color: #cbd5e1; cursor: pointer; user-select: none;
-    background: rgba(0,0,0,0.25); padding: 5px 8px; border-radius: 4px; border: 1px solid #2b3342;
-  }
-  .toggle-label input { accent-color: var(--accent-glow); }
-  .workspace { display: flex; flex: 1; overflow: hidden; }
-  .sidebar {
-    width: 248px;
-    background: linear-gradient(180deg, #1b212b 0%, #13171f 100%);
-    border-right: 2px solid #0a0d12;
-    box-shadow: inset -1px 0 0 rgba(255,255,255,0.06);
-    padding: 12px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto;
-  }
-  .section-title {
-    font-size: 0.7rem; text-transform: uppercase; color: var(--amber);
-    font-weight: 800; letter-spacing: 1px; margin-bottom: 6px;
-    padding-bottom: 4px; border-bottom: 1px solid #2a3342;
-    text-shadow: 0 1px 1px #000;
-  }
-  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .tool-btn {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 8px 6px; border-radius: 4px;
-    border: 1px solid #2f3848; border-top-color: #3f4b60; border-bottom-color: #11151d;
-    background: linear-gradient(180deg, #252c39 0%, #1a202a 100%);
-    font-size: 0.75rem; gap: 5px; text-align: center; color: #dbe4f0;
-  }
-  .tool-btn:hover { background: linear-gradient(180deg, #2f3848 0%, #222936 100%); }
-  .tool-btn.active {
-    border-color: var(--amber);
-    background: linear-gradient(180deg, #3c311a 0%, #261f12 100%);
-    box-shadow: inset 0 0 8px rgba(245,166,35,0.25), 0 0 8px rgba(245,166,35,0.25);
-    color: #fff;
-  }
-  .swatch {
-    width: 30px; height: 24px; border-radius: 3px;
-    border: 1px solid rgba(0,0,0,0.7);
-    box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 1px 2px rgba(0,0,0,0.5);
-    display: flex; align-items: center; justify-content: center;
-    font-weight: 800; font-size: 0.72rem;
-  }
-  .swatch-grass {
-    background:
-      radial-gradient(circle at 25% 30%, #688c43 0 2px, transparent 3px),
-      radial-gradient(circle at 75% 70%, #3d5726 0 3px, transparent 4px),
-      linear-gradient(135deg, #4f6f33 0%, #3e5928 50%, #567638 100%);
-  }
-  .swatch-water {
-    background:
-      repeating-linear-gradient(160deg, rgba(160,220,255,0.28) 0 2px, transparent 2px 6px),
-      linear-gradient(180deg, #1b659e 0%, #0f3f72 100%);
-  }
-  .swatch-concrete {
-    background:
-      linear-gradient(90deg, transparent 47%, rgba(0,0,0,0.35) 48%, rgba(255,255,255,0.18) 51%, transparent 52%),
-      linear-gradient(0deg, transparent 47%, rgba(0,0,0,0.35) 48%, rgba(255,255,255,0.18) 51%, transparent 52%),
-      linear-gradient(135deg, #8b9199 0%, #6d747d 100%);
-  }
-  .swatch-ore {
-    background:
-      radial-gradient(circle at 30% 35%, #fff176 0 2px, #f59e0b 3px 5px, transparent 6px),
-      radial-gradient(circle at 68% 60%, #fde047 0 2px, #b45309 4px 6px, transparent 7px),
-      radial-gradient(circle at 50% 45%, #facc15 0 3px, transparent 5px),
-      #4b4528;
-  }
-  .swatch-gems {
-    background:
-      radial-gradient(circle at 30% 35%, #ffffff 0 1px, #f472b6 2px 4px, transparent 5px),
-      radial-gradient(circle at 68% 60%, #e0f2fe 0 1px, #38bdf8 2px 4px, transparent 5px),
-      radial-gradient(circle at 52% 48%, #f0abfc 0 2px, #a855f7 4px 6px, transparent 7px),
-      #2d2336;
-  }
-  .swatch-erase {
-    background: repeating-linear-gradient(45deg, #1b222e 0 4px, #2a3342 4px 8px);
-    color: #94a3b8;
-  }
-  .swatch-oil {
-    background: linear-gradient(180deg, #27272a 0%, #090d16 100%);
-    border-color: #f97316;
-    color: #fb923c;
-  }
-  .swatch-tree {
-    background:
-      radial-gradient(circle at 42% 38%, #4d8a3f 0 4px, #214e24 6px 9px, transparent 10px),
-      radial-gradient(circle at 62% 62%, #193b1c 0 6px, transparent 8px),
-      #3f5a2b;
-  }
-  .canvas-stage {
-    flex: 1; display: flex; flex-direction: column; overflow: hidden;
-    background: radial-gradient(circle at center, #141922 0%, #090b10 100%);
+
+  /* ---- LEFT: MAIN MAP VIEWPORT ---- */
+  .viewport {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    background: radial-gradient(circle at center, #141922 0%, #05070a 100%);
+    position: relative;
   }
   .canvas-wrap {
-    flex: 1; display: flex; align-items: center; justify-content: center;
-    overflow: auto; padding: 18px; position: relative;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: auto;
+    padding: 14px;
+    position: relative;
   }
-  canvas {
-    border: 3px solid #2b3342;
-    outline: 1px solid #090b10;
-    box-shadow: 0 12px 40px rgba(0,0,0,0.85), 0 0 0 1px rgba(255,255,255,0.06);
+  #mapCanvas {
+    border: 3px solid #6b7280;
+    border-top-color: #9ca3af;
+    border-left-color: #9ca3af;
+    border-bottom-color: #1f2937;
+    border-right-color: #1f2937;
+    outline: 2px solid #05070a;
+    box-shadow: 0 10px 36px rgba(0,0,0,0.9);
     cursor: crosshair;
     image-rendering: pixelated;
   }
-  .statusbar {
-    height: 28px; padding: 0 14px;
-    background: linear-gradient(180deg, #1a202a 0%, #12161e 100%);
-    border-top: 1px solid #2c3545;
-    display: flex; align-items: center; justify-content: space-between;
+
+  /* Bottom HUD strip modeled after RA2 in-game corner overlays */
+  .hud-bar {
+    height: 36px;
+    padding: 0 12px;
+    background: linear-gradient(180deg, #3c424d 0%, #1c2028 45%, #11141a 100%);
+    border-top: 2px solid #9ca3af;
+    box-shadow: inset 0 -1px 0 #000, 0 -2px 10px rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.75rem;
+  }
+  .hud-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .hud-label {
+    color: var(--gold);
+    font-weight: 800;
+    font-size: 0.68rem;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 1px #000;
+  }
+  .hud-bar input[type="text"],
+  .hud-bar select {
+    background: linear-gradient(180deg, #10141a 0%, #1f2530 100%);
+    color: #fef08a;
+    border: 1px solid #6b7280;
+    border-top-color: #111;
+    border-left-color: #111;
+    padding: 3px 7px;
+    border-radius: 2px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    outline: none;
+  }
+  .hud-bar input[type="text"] { width: 150px; }
+  .hud-bar input[type="text"]:focus,
+  .hud-bar select:focus { border-color: var(--gold); }
+  .hud-readout {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.72rem; color: #94a3b8;
+    font-size: 0.72rem;
+    color: #cbd5e1;
+    background: rgba(0,0,0,0.55);
+    border: 1px solid #374151;
+    padding: 3px 8px;
+    border-radius: 2px;
+    white-space: nowrap;
   }
-  .statusbar strong { color: #e2e8f0; }
-  .hint {
-    font-size: 0.73rem; color: #94a3b8; line-height: 1.45;
-    background: rgba(0,0,0,0.28); border: 1px solid #262f3e; border-radius: 4px; padding: 9px;
+  .hud-readout strong { color: var(--gold); }
+
+  /* ---- RIGHT: TRADITIONAL RED ALERT 2 SIDEBAR ---- */
+  .ra2-sidebar-shell {
+    display: flex;
+    height: 100vh;
+    flex-shrink: 0;
+    box-shadow: -4px 0 22px rgba(0,0,0,0.9);
+    z-index: 10;
   }
-  .hint strong { color: #e2e8f0; }
-  .hint code { color: var(--amber); font-family: ui-monospace, monospace; }
+
+  /* Classic vertical power/status bar along the inner edge (Pic 2) */
+  .power-strip {
+    width: 14px;
+    background: linear-gradient(90deg, #101319 0%, #2b313c 50%, #101319 100%);
+    border-left: 2px solid #9ca3af;
+    border-right: 1px solid #000;
+    padding: 6px 3px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 2px;
+  }
+  .power-seg {
+    flex: 1;
+    border-radius: 1px;
+    background: #1a2028;
+    border: 1px solid #090b0f;
+  }
+  .power-seg.green { background: linear-gradient(90deg, #15803d, #22c55e, #15803d); box-shadow: 0 0 3px #22c55e; }
+  .power-seg.yellow { background: linear-gradient(90deg, #a16207, #facc15, #a16207); box-shadow: 0 0 3px #facc15; }
+  .power-seg.red { background: linear-gradient(90deg, #991b1b, #ef4444, #991b1b); box-shadow: 0 0 3px #ef4444; }
+
+  /* Brushed silver/chrome metallic sidebar housing */
+  .ra2-sidebar {
+    width: 232px;
+    background:
+      repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, rgba(0,0,0,0.06) 1px 2px),
+      linear-gradient(90deg, #a8b0bc 0%, #6d7582 10%, #4d5460 50%, #666e7b 90%, #3a404a 100%);
+    border-left: 1px solid #d1d5db;
+    border-right: 3px solid #1c2028;
+    display: flex;
+    flex-direction: column;
+    padding: 6px;
+    gap: 6px;
+    overflow: hidden;
+  }
+
+  /* Header nameplate inspired by Pic 1 */
+  .sidebar-header {
+    background: linear-gradient(180deg, #d1d5db 0%, #7d8594 25%, #3f4652 75%, #232830 100%);
+    border: 2px solid #1f242c;
+    border-top-color: #f3f4f6;
+    border-left-color: #e5e7eb;
+    border-radius: 4px;
+    padding: 5px 8px;
+    text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), 0 2px 4px rgba(0,0,0,0.6);
+    position: relative;
+  }
+  .sidebar-header::before,
+  .sidebar-header::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #e5e7eb, #374151);
+    border: 1px solid #111;
+  }
+  .sidebar-header::before { left: 5px; }
+  .sidebar-header::after { right: 5px; }
+  .sidebar-header .title-main {
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: var(--gold);
+    text-transform: uppercase;
+    text-shadow: 0 1px 2px #000, 0 0 6px rgba(250,204,21,0.35);
+  }
+  .sidebar-header .title-sub {
+    font-size: 0.6rem;
+    font-weight: 800;
+    letter-spacing: 1.4px;
+    color: #fecaca;
+    text-transform: uppercase;
+    text-shadow: 0 1px 1px #000;
+  }
+
+  /* Radar Minimap recessed frame (top of Pic 2 sidebar) */
+  .radar-bezel {
+    background: linear-gradient(145deg, #272c36 0%, #525966 100%);
+    border: 2px solid #14181f;
+    border-top-color: #cbd5e1;
+    border-left-color: #cbd5e1;
+    border-radius: 3px;
+    padding: 4px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.85), 0 1px 0 rgba(255,255,255,0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+  .radar-screen {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 158px;
+    background: #040805;
+    border: 2px solid #090b0f;
+    box-shadow: inset 0 0 14px rgba(0,0,0,0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  #radarCanvas {
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    cursor: pointer;
+    display: block;
+  }
+  .radar-scanline {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0 1px, transparent 1px 3px);
+    pointer-events: none;
+  }
+
+  /* Utility buttons strip below radar (Pic 2 repair/sell bar style) */
+  .utility-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+  }
+  .util-btn {
+    background: linear-gradient(180deg, #9ca3af 0%, #4b5563 45%, #1f2937 100%);
+    color: #f8fafc;
+    border: 1px solid #0f172a;
+    border-top-color: #e5e7eb;
+    border-radius: 3px;
+    padding: 4px 2px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    cursor: pointer;
+    text-shadow: 0 1px 1px #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .util-btn:hover { background: linear-gradient(180deg, #cbd5e1 0%, #64748b 45%, #334155 100%); }
+  .util-btn.active {
+    background: linear-gradient(180deg, #60a5fa 0%, #1d4ed8 55%, #1e3a8a 100%);
+    border-color: #93c5fd;
+    color: #fff;
+    box-shadow: inset 0 0 6px rgba(255,255,255,0.45), 0 0 6px rgba(59,130,246,0.6);
+  }
+  .util-btn.danger:hover {
+    background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+    border-color: #fca5a5;
+  }
+  .util-btn input { display: none; }
+
+  /* Classic 4 Category Tabs (Pic 2 build queue icons) */
+  .category-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 3px;
+    background: #1a1f27;
+    padding: 3px;
+    border: 2px solid #0e1218;
+    border-top-color: #9ca3af;
+    border-radius: 3px;
+  }
+  .cat-tab {
+    background: linear-gradient(180deg, #4b5563 0%, #272e3a 100%);
+    border: 1px solid #0f172a;
+    border-top-color: #9ca3af;
+    border-radius: 2px;
+    color: #d1d5db;
+    padding: 5px 1px;
+    font-size: 0.6rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    text-shadow: 0 1px 1px #000;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    transition: 0.1s;
+  }
+  .cat-tab:hover { background: linear-gradient(180deg, #64748b 0%, #374151 100%); color: #fff; }
+  .cat-tab.active {
+    background: linear-gradient(180deg, #dc2626 0%, #7f1d1d 60%, #450a0a 100%);
+    border-color: #fca5a5;
+    border-bottom-color: var(--gold);
+    color: var(--gold);
+    box-shadow: inset 0 1px 3px rgba(255,255,255,0.28), 0 0 8px rgba(220,38,38,0.55);
+  }
+  .cat-icon { font-size: 0.85rem; line-height: 1; }
+
+  /* 2-Column Recessed Cameo Grid (Pic 2 build slots) */
+  .cameo-housing {
+    flex: 1;
+    min-height: 0;
+    background: #0a0d12;
+    border: 2px solid #05070a;
+    border-top-color: #374151;
+    border-left-color: #374151;
+    border-right-color: #9ca3af;
+    border-bottom-color: #9ca3af;
+    padding: 4px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 62px;
+    gap: 4px;
+    align-content: start;
+  }
+  .cameo-btn {
+    position: relative;
+    padding: 0;
+    border: 2px solid #3f4856;
+    border-top-color: #94a3b8;
+    border-left-color: #94a3b8;
+    border-bottom-color: #11151d;
+    border-right-color: #11151d;
+    background: #14181f;
+    border-radius: 2px;
+    cursor: pointer;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.06s;
+  }
+  .cameo-btn:hover { border-color: #e5e7eb; filter: brightness(1.12); }
+  .cameo-btn.active {
+    border: 2px solid var(--gold);
+    box-shadow: inset 0 0 0 1px #7f1d1d, 0 0 10px rgba(250,204,21,0.65);
+  }
+  .cameo-btn.hidden { display: none; }
+  .cameo-art {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 0.95rem;
+    text-shadow: 0 2px 3px #000;
+  }
+  .cameo-label {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(12,15,20,0.88) 0%, rgba(0,0,0,0.96) 100%);
+    color: #f8fafc;
+    font-size: 0.61rem;
+    font-weight: 800;
+    letter-spacing: 0.35px;
+    text-transform: uppercase;
+    text-align: center;
+    padding: 2px 3px;
+    border-top: 1px solid rgba(255,255,255,0.18);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .cameo-btn.active .cameo-label {
+    background: linear-gradient(180deg, #991b1b 0%, #450a0a 100%);
+    color: var(--gold);
+  }
+  /* Empty beveled cameo slots just like RA2 Pic 2 */
+  .cameo-slot-empty {
+    border: 2px solid #262d38;
+    border-top-color: #4b5563;
+    border-left-color: #4b5563;
+    border-bottom-color: #0b0e13;
+    border-right-color: #0b0e13;
+    background: linear-gradient(135deg, #161b22 0%, #090c10 100%);
+    border-radius: 2px;
+  }
+
+  /* Rich Cameo Preview Textures */
+  .swatch-grass {
+    background:
+      radial-gradient(circle at 22% 28%, #73964a 0 4px, transparent 5px),
+      radial-gradient(circle at 72% 64%, #354c21 0 5px, transparent 6px),
+      radial-gradient(circle at 48% 42%, #5e7e3b 0 8px, transparent 10px),
+      repeating-linear-gradient(125deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 5px),
+      linear-gradient(135deg, #4b6930 0%, #3d5626 55%, #557436 100%);
+  }
+  .swatch-water {
+    background:
+      linear-gradient(180deg, rgba(168,150,104,0.95) 0 12%, rgba(168,218,240,0.85) 12% 18%, transparent 24%),
+      repeating-linear-gradient(170deg, rgba(175,225,255,0.28) 0 2px, transparent 2px 7px),
+      linear-gradient(180deg, #1c6ca6 0%, #104274 60%, #0a2d55 100%);
+  }
+  .swatch-concrete {
+    background:
+      linear-gradient(90deg, transparent 48%, rgba(0,0,0,0.45) 49%, rgba(255,255,255,0.22) 51%, transparent 52%),
+      linear-gradient(0deg, transparent 48%, rgba(0,0,0,0.45) 49%, rgba(255,255,255,0.22) 51%, transparent 52%),
+      radial-gradient(circle at 28% 30%, rgba(0,0,0,0.14) 0 6px, transparent 8px),
+      linear-gradient(135deg, #989fa8 0%, #717882 100%);
+  }
+  .swatch-ore {
+    background:
+      radial-gradient(circle at 28% 35%, #fef9c3 0 2px, #facc15 3px 6px, #92400e 7px 9px, transparent 10px),
+      radial-gradient(circle at 66% 58%, #fef08a 0 2px, #f59e0b 3px 7px, #78350f 8px 10px, transparent 11px),
+      radial-gradient(circle at 50% 42%, #fde047 0 4px, #b45309 6px 9px, transparent 11px),
+      radial-gradient(circle at 42% 72%, #facc15 0 3px, #78350f 5px 7px, transparent 8px),
+      #4a4122;
+  }
+  .swatch-gems {
+    background:
+      radial-gradient(circle at 28% 34%, #ffffff 0 2px, #f472b6 3px 7px, #831843 8px 10px, transparent 11px),
+      radial-gradient(circle at 68% 58%, #e0f2fe 0 2px, #38bdf8 3px 7px, #0c4a6e 8px 10px, transparent 11px),
+      radial-gradient(circle at 52% 42%, #f5d0fe 0 2px, #c084fc 4px 8px, transparent 10px),
+      #271b33;
+  }
+  .swatch-erase {
+    background: repeating-linear-gradient(45deg, #1b222e 0 6px, #2b3545 6px 12px);
+    color: #fca5a5;
+    font-size: 1.5rem;
+  }
+  .swatch-oil {
+    background:
+      linear-gradient(135deg, rgba(245,158,11,0.22) 0 18%, transparent 18% 82%, rgba(245,158,11,0.22) 82%),
+      radial-gradient(circle at 50% 40%, #fb923c 0 4px, transparent 9px),
+      linear-gradient(180deg, #374151 0%, #111827 100%);
+    color: #fde047;
+  }
+  .swatch-tree {
+    background:
+      radial-gradient(circle at 42% 42%, #5ea044 0 6px, #2d5e27 9px 14px, #163317 16px 19px, transparent 20px),
+      radial-gradient(circle at 66% 56%, #457a34 0 5px, #193b1a 9px 12px, transparent 13px),
+      #3f5a2b;
+  }
+
+  /* Red Alert 2 glowing crimson/gold button (Pic 1 Main Menu style!) */
+  .ra2-red-btn {
+    width: 100%;
+    padding: 8px 6px;
+    background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 45%, #450a0a 100%);
+    border: 2px solid #d1d5db;
+    border-bottom-color: #1f2937;
+    border-right-color: #1f2937;
+    border-radius: 3px;
+    color: var(--gold);
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.9px;
+    text-transform: uppercase;
+    text-shadow: 0 1px 2px #000, 0 0 8px rgba(250,204,21,0.4);
+    box-shadow: inset 0 1px 0 rgba(255,180,180,0.4), inset 0 -2px 4px rgba(0,0,0,0.6), 0 2px 6px rgba(0,0,0,0.8);
+    cursor: pointer;
+    transition: 0.12s;
+  }
+  .ra2-red-btn:hover {
+    background: linear-gradient(180deg, #dc2626 0%, #991b1b 45%, #5c0c0c 100%);
+    color: #fef08a;
+    box-shadow: inset 0 1px 0 rgba(255,220,220,0.5), 0 0 12px rgba(239,68,68,0.65);
+  }
+  .ra2-red-btn:active { transform: translateY(1px); }
+
+  .sidebar-footer {
+    text-align: center;
+    font-size: 0.6rem;
+    color: #fef08a;
+    background: linear-gradient(180deg, #272c36 0%, #11151c 100%);
+    border: 1px solid #090b0f;
+    border-top-color: #6b7280;
+    padding: 3px 5px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
 </style>
 </head>
 <body>
 
-<header>
-  <div class="brand">
-    <div class="brand-badge">RA2</div>
-    <h1>RED ALERT 2 <span>MAP MAKER</span></h1>
-  </div>
-  <div class="controls">
-    <input type="text" id="mapName" value="My Custom Arena" placeholder="Map Name" title="Map Name">
-    <select id="mapSize" title="Map Size">
-      <option value="50">Small (50x50)</option>
-      <option value="70" selected>Medium (70x70)</option>
-      <option value="90">Large (90x90)</option>
-    </select>
-    <select id="brushSize" title="Brush Size">
-      <option value="1">Brush: 1x1</option>
-      <option value="3" selected>Brush: 3x3</option>
-      <option value="5">Brush: 5x5</option>
-    </select>
-    <label class="toggle-label" title="Toggle mirror symmetry">
-      <input type="checkbox" id="mirrorMode" checked> Mirror
-    </label>
-    <label class="toggle-label" title="Toggle subtle tile grid">
-      <input type="checkbox" id="showGrid" checked> Grid
-    </label>
-    <button id="clearBtn">Reset Map</button>
-    <button class="primary" id="exportBtn">Download .MAP</button>
-  </div>
-</header>
+<!-- LEFT: FULL MAP VIEWPORT -->
+<div class="viewport">
+  <main class="canvas-wrap">
+    <canvas id="mapCanvas"></canvas>
+  </main>
 
-<div class="workspace">
-  <aside class="sidebar">
-    <div>
-      <div class="section-title">Terrain &amp; Resources</div>
-      <div class="tool-grid" id="terrainTools">
-        <button class="tool-btn active" data-tool="grass"><div class="swatch swatch-grass"></div>Grass</button>
-        <button class="tool-btn" data-tool="water"><div class="swatch swatch-water"></div>Water</button>
-        <button class="tool-btn" data-tool="pavement"><div class="swatch swatch-concrete"></div>Concrete</button>
-        <button class="tool-btn" data-tool="ore"><div class="swatch swatch-ore"></div>Gold Ore</button>
-        <button class="tool-btn" data-tool="gems"><div class="swatch swatch-gems"></div>Gems</button>
-        <button class="tool-btn" data-tool="erase"><div class="swatch swatch-erase">&times;</div>Clear</button>
-      </div>
+  <footer class="hud-bar">
+    <div class="hud-group">
+      <span class="hud-label">Map</span>
+      <input type="text" id="mapName" value="My Custom Arena" placeholder="Map Name" title="Map Name">
+      <select id="mapSize" title="Map Size">
+        <option value="50">50x50</option>
+        <option value="70" selected>70x70</option>
+        <option value="90">90x90</option>
+      </select>
+      <select id="brushSize" title="Brush Size">
+        <option value="1">Brush 1x1</option>
+        <option value="3" selected>Brush 3x3</option>
+        <option value="5">Brush 5x5</option>
+      </select>
     </div>
-
-    <div>
-      <div class="section-title">Objects &amp; Spawns</div>
-      <div class="tool-grid" id="objectTools">
-        <button class="tool-btn" data-tool="p1"><div class="swatch" style="background:linear-gradient(135deg,#ef4444,#991b1b);color:#fff;">P1</div>Player 1</button>
-        <button class="tool-btn" data-tool="p2"><div class="swatch" style="background:linear-gradient(135deg,#3b82f6,#1d4ed8);color:#fff;">P2</div>Player 2</button>
-        <button class="tool-btn" data-tool="p3"><div class="swatch" style="background:linear-gradient(135deg,#22c55e,#15803d);color:#fff;">P3</div>Player 3</button>
-        <button class="tool-btn" data-tool="p4"><div class="swatch" style="background:linear-gradient(135deg,#f59e0b,#b45309);color:#fff;">P4</div>Player 4</button>
-        <button class="tool-btn" data-tool="oil"><div class="swatch swatch-oil">$</div>Oil Derrick</button>
-        <button class="tool-btn" data-tool="tree"><div class="swatch swatch-tree"></div>Tree</button>
-      </div>
+    <div class="hud-group">
+      <div class="hud-readout" id="statusCoords">CELL: <strong>--,--</strong> | ISO: <strong>--,--</strong></div>
+      <div class="hud-readout" id="statusStats">TOOL: <strong>GRASS</strong> | <strong>70x70</strong></div>
     </div>
-
-    <div class="hint">
-      <strong>How to play your map:</strong><br>
-      1. Paint terrain, Ore, and spawn points.<br>
-      2. Click <b>Download .MAP</b>.<br>
-      3. Open <b>chronodivide.com</b> &rarr; Skirmish / Custom Game &rarr; Upload your <code>.map</code> file!
-    </div>
-  </aside>
-
-  <section class="canvas-stage">
-    <main class="canvas-wrap">
-      <canvas id="mapCanvas"></canvas>
-    </main>
-    <div class="statusbar">
-      <div id="statusCoords">CELL: <strong>--,--</strong> | ISO: <strong>--,--</strong></div>
-      <div id="statusStats">TOOL: <strong>GRASS</strong> | THEATER: <strong>TEMPERATE</strong></div>
-    </div>
-  </section>
+  </footer>
 </div>
+
+<!-- RIGHT: CLASSIC RED ALERT 2 SIDEBAR -->
+<aside class="ra2-sidebar-shell">
+  <div class="power-strip" title="Map Capacity Meter">
+    <div class="power-seg green"></div>
+    <div class="power-seg green"></div>
+    <div class="power-seg green"></div>
+    <div class="power-seg green"></div>
+    <div class="power-seg green"></div>
+    <div class="power-seg green"></div>
+    <div class="power-seg yellow"></div>
+    <div class="power-seg yellow"></div>
+    <div class="power-seg yellow"></div>
+    <div class="power-seg red"></div>
+    <div class="power-seg red"></div>
+    <div class="power-seg red"></div>
+  </div>
+
+  <div class="ra2-sidebar">
+    <div class="sidebar-header">
+      <div class="title-main">Red Alert 2</div>
+      <div class="title-sub">Chrono Divide Map Maker</div>
+    </div>
+
+    <!-- Live Radar Minimap -->
+    <div class="radar-bezel">
+      <div class="radar-screen">
+        <canvas id="radarCanvas"></canvas>
+        <div class="radar-scanline"></div>
+      </div>
+    </div>
+
+    <!-- Command Utility Strip -->
+    <div class="utility-strip">
+      <label class="util-btn active" id="mirrorLabel" title="Toggle Mirror Symmetry">
+        <input type="checkbox" id="mirrorMode" checked>Mirror
+      </label>
+      <label class="util-btn active" id="gridLabel" title="Toggle Tile Grid">
+        <input type="checkbox" id="showGrid" checked>Grid
+      </label>
+      <button class="util-btn danger" id="clearBtn" title="Reset Map">Reset</button>
+    </div>
+
+    <!-- Category Tabs -->
+    <div class="category-tabs" id="categoryTabs">
+      <button class="cat-tab active" data-cat="terrain" title="Terrain">
+        <span class="cat-icon">&#9638;</span>Terrain
+      </button>
+      <button class="cat-tab" data-cat="resources" title="Resources">
+        <span class="cat-icon">&#9670;</span>Ore
+      </button>
+      <button class="cat-tab" data-cat="objects" title="Objects">
+        <span class="cat-icon">&#9873;</span>Objects
+      </button>
+      <button class="cat-tab" data-cat="spawns" title="Spawns">
+        <span class="cat-icon">&#9733;</span>Spawns
+      </button>
+    </div>
+
+    <!-- 2-Column Cameo Grid -->
+    <div class="cameo-housing" id="cameoGrid">
+      <!-- Terrain -->
+      <button class="cameo-btn active" data-cat="terrain" data-tool="grass">
+        <div class="cameo-art swatch-grass"></div>
+        <div class="cameo-label">Grass</div>
+      </button>
+      <button class="cameo-btn" data-cat="terrain" data-tool="water">
+        <div class="cameo-art swatch-water"></div>
+        <div class="cameo-label">Water</div>
+      </button>
+      <button class="cameo-btn" data-cat="terrain" data-tool="pavement">
+        <div class="cameo-art swatch-concrete"></div>
+        <div class="cameo-label">Concrete</div>
+      </button>
+
+      <!-- Resources -->
+      <button class="cameo-btn hidden" data-cat="resources" data-tool="ore">
+        <div class="cameo-art swatch-ore"></div>
+        <div class="cameo-label">Gold Ore</div>
+      </button>
+      <button class="cameo-btn hidden" data-cat="resources" data-tool="gems">
+        <div class="cameo-art swatch-gems"></div>
+        <div class="cameo-label">Gems</div>
+      </button>
+      <button class="cameo-btn hidden" data-cat="resources" data-tool="erase">
+        <div class="cameo-art swatch-erase">&times;</div>
+        <div class="cameo-label">Clear Obj</div>
+      </button>
+
+      <!-- Objects -->
+      <button class="cameo-btn hidden" data-cat="objects" data-tool="oil">
+        <div class="cameo-art swatch-oil">OIL</div>
+        <div class="cameo-label">Oil Derrick</div>
+      </button>
+      <button class="cameo-btn hidden" data-cat="objects" data-tool="tree">
+        <div class="cameo-art swatch-tree"></div>
+        <div class="cameo-label">Pine Tree</div>
+      </button>
+      <button class="cameo-btn hidden" data-cat="objects" data-tool="erase">
+        <div class="cameo-art swatch-erase">&times;</div>
+        <div class="cameo-label">Clear Obj</div>
+      </button>
+
+      <!-- Spawns -->
+      <button class="cameo-btn hidden" data-cat="spawns" data-tool="p1">
+        <div class="cameo-art" style="background:linear-gradient(135deg,#dc2626,#7f1d1d);color:#fff;">P1</div>
+        <div class="cameo-label">Player 1</div>
+      </button>
+      <button class="cameo-btn hidden" data-cat="spawns" data-tool="p2">
+        <div class="cameo-art" style="background:linear-gradient(135deg,#2563eb,#1e3a8a);color:#fff;">P2</div>
+        <div class="cameo-label">Player 2</div>
+      </button>
+      <button class="cameo-btn hidden" data-cat="spawns" data-tool="p3">
+        <div class="cameo-art" style="background:linear-gradient(135deg,#16a34a,#14532d);color:#fff;">P3</div>
+        <div class="cameo-label">Player 3</div>
+      </button>
+      <button class="cameo-btn hidden" data-cat="spawns" data-tool="p4">
+        <div class="cameo-art" style="background:linear-gradient(135deg,#d97706,#78350f);color:#fff;">P4</div>
+        <div class="cameo-label">Player 4</div>
+      </button>
+
+      <!-- Empty slots to preserve the iconic RA2 2-column grid -->
+      <div class="cameo-slot-empty"></div>
+      <div class="cameo-slot-empty"></div>
+      <div class="cameo-slot-empty"></div>
+      <div class="cameo-slot-empty"></div>
+      <div class="cameo-slot-empty"></div>
+      <div class="cameo-slot-empty"></div>
+      <div class="cameo-slot-empty"></div>
+      <div class="cameo-slot-empty"></div>
+    </div>
+
+    <button class="ra2-red-btn" id="exportBtn">Download .MAP</button>
+    <div class="sidebar-footer">Upload at chronodivide.com</div>
+  </div>
+</aside>
 
 <script>
 const canvas = document.getElementById('mapCanvas');
@@ -799,6 +1212,62 @@ function drawHoverPreview() {
   }
 }
 
+function renderRadar() {
+  const radar = document.getElementById('radarCanvas');
+  if (!radar || !radar.getContext) return;
+  if (radar.width !== size || radar.height !== size) {
+    radar.width = size;
+    radar.height = size;
+  }
+  const rctx = radar.getContext('2d');
+  rctx.fillStyle = '#090d0a';
+  rctx.fillRect(0, 0, size, size);
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2) {
+        rctx.fillStyle = '#0f1419';
+      } else if (overlay[y][x] === 1) {
+        rctx.fillStyle = '#facc15';
+      } else if (overlay[y][x] === 2) {
+        rctx.fillStyle = '#e879f9';
+      } else if (terrain[y][x] === 1) {
+        rctx.fillStyle = '#1d68a6';
+      } else if (terrain[y][x] === 2) {
+        rctx.fillStyle = '#8b9199';
+      } else {
+        rctx.fillStyle = '#3f5f2b';
+      }
+      rctx.fillRect(x, y, 1, 1);
+    }
+  }
+
+  for (const obj of objects) {
+    if (obj.type === 'tree') {
+      rctx.fillStyle = '#1c3d19';
+      rctx.fillRect(obj.x, obj.y, 2, 2);
+    } else if (obj.type === 'oil') {
+      rctx.fillStyle = '#fb923c';
+      rctx.fillRect(obj.x, obj.y, 2, 2);
+    }
+  }
+
+  const pColors = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
+  Object.entries(spawns).forEach(([idx, pos]) => {
+    const numIdx = Number(idx);
+    if (!Number.isInteger(numIdx) || numIdx < 0 || !pos || !Number.isFinite(pos.x) || !Number.isFinite(pos.y)) return;
+    rctx.fillStyle = '#fff';
+    rctx.fillRect(pos.x - 1, pos.y - 1, 4, 4);
+    rctx.fillStyle = pColors[numIdx] || '#fff';
+    rctx.fillRect(pos.x, pos.y, 2, 2);
+  });
+
+  // Subtle radar viewport frame border
+  rctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+  rctx.lineWidth = 1;
+  rctx.strokeRect(2.5, 2.5, size - 5, size - 5);
+}
+
 function render() {
   renderTerrainPixels();
 
@@ -825,16 +1294,39 @@ function render() {
   });
 
   drawHoverPreview();
+  renderRadar();
 }
 
-// UI Events
-document.querySelectorAll('.tool-btn').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    currentTool = btn.dataset.tool;
-    updateStatusBar();
+// UI Events: Category tabs & Cameo buttons
+function setActiveCategory(cat) {
+  document.querySelectorAll('.cat-tab').forEach(t => t.classList.toggle('active', t.dataset.cat === cat));
+  let firstVisible = null;
+  document.querySelectorAll('.cameo-btn').forEach(btn => {
+    const match = btn.dataset.cat === cat;
+    btn.classList.toggle('hidden', !match);
+    if (match && !firstVisible) firstVisible = btn;
   });
+  // Keep active highlight synced if the selected tool belongs to another category
+  const activeInCat = document.querySelector(`.cameo-btn[data-cat="${cat}"][data-tool="${currentTool}"]`);
+  if (!activeInCat && firstVisible) {
+    selectCameoTool(firstVisible.dataset.tool);
+  }
+}
+
+function selectCameoTool(tool) {
+  currentTool = tool;
+  document.querySelectorAll('.cameo-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool === tool);
+  });
+  updateStatusBar();
+}
+
+document.querySelectorAll('.cat-tab').forEach(tab => {
+  tab.addEventListener('click', () => setActiveCategory(tab.dataset.cat));
+});
+
+document.querySelectorAll('.cameo-btn').forEach(btn => {
+  btn.addEventListener('click', () => selectCameoTool(btn.dataset.tool));
 });
 
 canvas.addEventListener('mousedown', e => { isDrawing = true; handlePointer(e, true); });
@@ -851,7 +1343,17 @@ canvas.addEventListener('mouseleave', () => { hoverCell = null; updateStatusBar(
 window.addEventListener('mouseup', () => { isDrawing = false; });
 document.getElementById('mapSize').addEventListener('change', e => initMap(parseInt(e.target.value, 10)));
 document.getElementById('clearBtn').addEventListener('click', () => initMap(size));
-document.getElementById('showGrid').addEventListener('change', () => { terrainDirty = true; render(); });
+document.getElementById('mirrorMode').addEventListener('change', e => {
+  const lbl = document.getElementById('mirrorLabel');
+  if (lbl) lbl.classList.toggle('active', e.target.checked);
+  render();
+});
+document.getElementById('showGrid').addEventListener('change', e => {
+  const lbl = document.getElementById('gridLabel');
+  if (lbl) lbl.classList.toggle('active', e.target.checked);
+  terrainDirty = true;
+  render();
+});
 
 // --- RA2 Binary Pack Encoders (LCW / Format80 + Base64) ---
 function encodeLCW(src) {
