@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RA2 Map Maker (Chrono Divide Ready)</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23b91c1c'/%3E%3Ctext x='16' y='21' text-anchor='middle' font-family='sans-serif' font-weight='900' font-size='13' fill='%23fff'%3ERA2%3C/text%3E%3C/svg%3E">
+<link rel="preload" as="image" href="assets/sidebar_metal.jpg">
+<link rel="preload" as="image" href="assets/cameo_grass.jpg">
+<link rel="preload" as="image" href="assets/cameo_water.jpg">
+<link rel="preload" as="image" href="assets/cameo_concrete.jpg">
+<link rel="preload" as="image" href="assets/cameo_ore.jpg">
+<link rel="preload" as="image" href="assets/cameo_gems.jpg">
+<link rel="preload" as="image" href="assets/cameo_oil.jpg">
+<link rel="preload" as="image" href="assets/cameo_tree.jpg">
 <style>
   :root {
     --chrome-hi: #e2e8f0;
@@ -150,8 +158,9 @@
   .ra2-sidebar {
     width: 232px;
     background:
-      repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0 1px, rgba(0,0,0,0.06) 1px 2px),
-      linear-gradient(90deg, #a8b0bc 0%, #6d7582 10%, #4d5460 50%, #666e7b 90%, #3a404a 100%);
+      linear-gradient(90deg, rgba(255,255,255,0.16) 0%, rgba(20,25,35,0.12) 12%, rgba(20,25,35,0.28) 50%, rgba(20,25,35,0.16) 88%, rgba(0,0,0,0.45) 100%),
+      url('assets/sidebar_metal.jpg') center / cover no-repeat,
+      #525966;
     border-left: 1px solid #d1d5db;
     border-right: 3px solid #1c2028;
     display: flex;
@@ -402,42 +411,37 @@
     border-radius: 2px;
   }
 
-  /* Rich Cameo Preview Textures */
+  /* Rich Pre-Rendered Cameo Preview Textures */
+  .cameo-art {
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.45);
+    background-size: cover !important;
+    background-position: center !important;
+    background-repeat: no-repeat !important;
+  }
   .swatch-grass {
-    background:
-      radial-gradient(circle at 22% 28%, #73964a 0 4px, transparent 5px),
-      radial-gradient(circle at 72% 64%, #354c21 0 5px, transparent 6px),
-      radial-gradient(circle at 48% 42%, #5e7e3b 0 8px, transparent 10px),
-      repeating-linear-gradient(125deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 5px),
-      linear-gradient(135deg, #4b6930 0%, #3d5626 55%, #557436 100%);
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,0.08) 0%, rgba(0,0,0,0.22) 100%),
+      url('assets/cameo_grass.jpg');
   }
   .swatch-water {
-    background:
-      linear-gradient(180deg, rgba(168,150,104,0.95) 0 12%, rgba(168,218,240,0.85) 12% 18%, transparent 24%),
-      repeating-linear-gradient(170deg, rgba(175,225,255,0.28) 0 2px, transparent 2px 7px),
-      linear-gradient(180deg, #1c6ca6 0%, #104274 60%, #0a2d55 100%);
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.22) 100%),
+      url('assets/cameo_water.jpg');
   }
   .swatch-concrete {
-    background:
-      linear-gradient(90deg, transparent 48%, rgba(0,0,0,0.45) 49%, rgba(255,255,255,0.22) 51%, transparent 52%),
-      linear-gradient(0deg, transparent 48%, rgba(0,0,0,0.45) 49%, rgba(255,255,255,0.22) 51%, transparent 52%),
-      radial-gradient(circle at 28% 30%, rgba(0,0,0,0.14) 0 6px, transparent 8px),
-      linear-gradient(135deg, #989fa8 0%, #717882 100%);
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,0.06) 0%, rgba(0,0,0,0.25) 100%),
+      url('assets/cameo_concrete.jpg');
   }
   .swatch-ore {
-    background:
-      radial-gradient(circle at 28% 35%, #fef9c3 0 2px, #facc15 3px 6px, #92400e 7px 9px, transparent 10px),
-      radial-gradient(circle at 66% 58%, #fef08a 0 2px, #f59e0b 3px 7px, #78350f 8px 10px, transparent 11px),
-      radial-gradient(circle at 50% 42%, #fde047 0 4px, #b45309 6px 9px, transparent 11px),
-      radial-gradient(circle at 42% 72%, #facc15 0 3px, #78350f 5px 7px, transparent 8px),
-      #4a4122;
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0.22) 100%),
+      url('assets/cameo_ore.jpg');
   }
   .swatch-gems {
-    background:
-      radial-gradient(circle at 28% 34%, #ffffff 0 2px, #f472b6 3px 7px, #831843 8px 10px, transparent 11px),
-      radial-gradient(circle at 68% 58%, #e0f2fe 0 2px, #38bdf8 3px 7px, #0c4a6e 8px 10px, transparent 11px),
-      radial-gradient(circle at 52% 42%, #f5d0fe 0 2px, #c084fc 4px 8px, transparent 10px),
-      #271b33;
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0.22) 100%),
+      url('assets/cameo_gems.jpg');
   }
   .swatch-erase {
     background: repeating-linear-gradient(45deg, #1b222e 0 6px, #2b3545 6px 12px);
@@ -445,17 +449,14 @@
     font-size: 1.5rem;
   }
   .swatch-oil {
-    background:
-      linear-gradient(135deg, rgba(245,158,11,0.22) 0 18%, transparent 18% 82%, rgba(245,158,11,0.22) 82%),
-      radial-gradient(circle at 50% 40%, #fb923c 0 4px, transparent 9px),
-      linear-gradient(180deg, #374151 0%, #111827 100%);
-    color: #fde047;
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,0.04) 0%, rgba(0,0,0,0.2) 100%),
+      url('assets/cameo_oil.jpg');
   }
   .swatch-tree {
-    background:
-      radial-gradient(circle at 42% 42%, #5ea044 0 6px, #2d5e27 9px 14px, #163317 16px 19px, transparent 20px),
-      radial-gradient(circle at 66% 56%, #457a34 0 5px, #193b1a 9px 12px, transparent 13px),
-      #3f5a2b;
+    background-image:
+      linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0.22) 100%),
+      url('assets/cameo_tree.jpg');
   }
 
   /* Red Alert 2 glowing crimson/gold button (Pic 1 Main Menu style!) */
@@ -619,7 +620,7 @@
 
       <!-- Objects -->
       <button class="cameo-btn hidden" data-cat="objects" data-tool="oil">
-        <div class="cameo-art swatch-oil">OIL</div>
+        <div class="cameo-art swatch-oil"></div>
         <div class="cameo-label">Oil Derrick</div>
       </button>
       <button class="cameo-btn hidden" data-cat="objects" data-tool="tree">
